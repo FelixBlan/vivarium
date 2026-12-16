@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vivarium</title>
+  <meta name="description" content="Créatures virtuelles qui apprennent à marcher, courir et se battre par évolution et apprentissage par renforcement.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23eceee9'/%3E%3Cpath d='M5 21c3-7 6-7 8 0M13 21c3-7 6-7 8 0M21 21c2-5 4-5 6 0' stroke='%2322262a' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="wordmark">
+      <span class="brand-name" id="brand-name">Vivarium</span>
+      <span class="brand-sub">des créatures qui évoluent, apprennent et se bagarrent</span>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="arena" role="tab">Arène</button>
+      <button class="tab-btn" data-tab="studio" role="tab">Atelier</button>
+      <button class="tab-btn" data-tab="evo" role="tab">Évolution</button>
+      <button class="tab-btn" data-tab="lab" role="tab">Laboratoire</button>
+    </nav>
+    <div class="status">
+      <span class="chip" id="chip-core" title="Moteur physique">moteur…</span>
+      <span class="chip" id="chip-data" title="Données entraînées">données…</span>
+      <span class="chip" id="chip-llm" title="Modèle de langage">modèle de langage…</span>
+      <span class="chip fps" id="chip-fps">— ips</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Arène -->
+    <section class="tab-page active" id="tab-arena">
+      <aside class="side left" id="panel-left">
+        <section>
+          <h3>Épreuve</h3>
+          <div class="segmented" id="mode-switch">
+            <button data-mode="run" class="active" title="Course tout droit vers +X">Course</button>
+            <button data-mode="chase" title="Poursuite d'une cible déplaçable">Poursuite</button>
+            <button data-mode="sumo" title="Deux créatures, un ring">Sumo</button>
+          </div>
+          <p class="mode-help" id="mode-help"></p>
+        </section>
+
+        <section class="roster-block">
+          <h3>Créatures <span class="count" id="roster-count"></span></h3>
+          <div class="search-row">
+            <input class="search" id="roster-search" placeholder="Chercher un nom" autocomplete="off">
+            <button class="btn small" id="btn-gp" title="Course des 6 plus rapides">Grand prix</button>
+          </div>
+          <div class="slots" id="slots"></div>
+          <div class="roster" id="roster"></div>
+          <p class="hint">Maj + clic pour en ajouter plusieurs à la course.</p>
+        </section>
+
+        <section>
+          <h3>Intervenir</h3>
+          <div class="segmented" id="tools">
+            <button data-tool="aim" class="active" title="Clic : suivre une créature, ou placer la cible en poursuite">Viser</button>
+            <button data-tool="push" title="Clic sur une créature pour la bousculer">Bousculer</button>
+            <button data-tool="ball" title="Clic pour lancer un ballon">Ballon</button>
+          </div>
+          <label class="check"><input type="checkbox" id="auto-target" checked> La cible bouge toute seule</label>
+        </section>
+
+        <section>
+          <h3>Commentaire</h3>
+          <div class="comment-row">
+            <label class="check"><input type="checkbox" id="comment-on" checked> Activé</label>
+            <select id="comment-style" title="Ton du commentateur">
+              <option value="sport">Ton sportif</option><option value="docu">Ton documentaire</option><option value="science">Ton scientifique</option>
+            </select>
+          </div>
+        </section>
+      </aside>
+
+      <div class="center">
+        <div class="genesis-wrap">
+          <form class="genesis" id="genesis" autocomplete="off">
+            <label for="genesis-input">Décrire une créature</label>
+            <input id="genesis-input" maxlength="300" placeholder="un scarabée trapu qui pousse fort">
+            <button class="btn primary" type="submit">Fabriquer</button>
+          </form>
+          <div class="genesis-foot">
+            <div class="genesis-ideas" id="genesis-ideas"></div>
+            <div class="genesis-status hidden" id="genesis-status"></div>
+            <div class="offline-note">Le modèle de langage est arrêté. Lancez <code>npm run llm</code> pour fabriquer des créatures.</div>
+          </div>
+        </div>
+
+        <div class="stage">
+          <canvas id="arena-canvas" class="view3d"></canvas>
+
+          <div class="hud-top">
+            <span class="hud-mode" id="hud-mode">Course</span>
+            <span class="hud-clock" id="hud-clock">0.0 s</span>
+          </div>
+          <div class="versus hidden" id="versus">
+            <div class="fighter a"><span id="vs-a">—</span><div class="ringbar"><i id="vs-a-bar"></i></div></div>
+            <b>contre</b>
+            <div class="fighter b"><span id="vs-b">—</span><div class="ringbar"><i id="vs-b-bar"></i></div></div>
+          </div>
+
+          <div class="subtitles hidden" id="subtitles"><span class="sub-source">Commentaire</span><p class="sub-text"></p></div>
+
+          <div class="banner hidden" id="banner">
+            <div class="banner-title" id="banner-title"></div>
+            <div class="banner-sub" id="banner-sub"></div>
+            <button class="btn primary" id="banner-btn">Revanche</button>
+          </div>
+        </div>
+
+        <div class="transport">
+          <button class="btn" id="btn-play" title="Pause (Espace)">Pause</button>
+          <button class="btn" id="btn-reset" title="Relancer (R)">Relancer</button>
+          <button class="btn" id="btn-photo" title="Enregistrer une image (P)">Photo</button>
+          <label class="speed">Vitesse <input type="range" id="speed" min="-3" max="2" step="1" value="0"><span class="num" id="speed-val">×1</span></label>
+          <span class="spacer"></span>
+          <span class="cam-label">Caméra</span>
+          <div class="segmented" id="cam-switch">
+            <button data-cam="follow" class="active">Suivre</button>
+            <button data-cam="free">Libre</button>
+            <button data-cam="cinematic">Ciné</button>
+          </div>
+        </div>
+        <p class="help keys">Glisser pour tourner, clic droit pour déplacer, molette pour zoomer. Au clavier : espace (pause), R (relancer), B (ballon), P (photo), C (caméra), / (décrire une créature).</p>
+      </div>
+
+      <aside class="side right" id="panel-right">
+        <div class="specimen-head">
+          <span class="dot" id="live-dot"></span>
+          <div>
+            <div class="creature-name" id="live-name">—</div>
+            <div class="sub" id="live-sub"></div>
+          </div>
+        </div>
+        <dl class="readout">
+          <div><dt>Vitesse</dt><dd><span class="num" id="live-speed">0.00</span> m/s</dd></div>
+          <div><dt id="live-dist-label">Distance</dt><dd><span class="num" id="live-dist">0.0</span> m</dd></div>
+        </dl>
+        <canvas class="spark" id="live-spark"></canvas>
+        <h3>Effort des articulations</h3>
+        <canvas class="bars" id="live-effort"></canvas>
+        <h3>Réseau de neurones <span class="count" id="net-info"></span></h3>
+        <canvas class="network" id="live-net"></canvas>
+        <p class="hint">Chaque point est un neurone : bleu s'il est excité, orange s'il est inhibé.</p>
+      </aside>
+    </section>
+
+    <!-- Atelier : fonctions du modèle de langage -->
+    <section class="tab-page" id="tab-studio">
+      <div class="page studio-layout">
+        <article class="studio-design">
+          <h2>De la phrase à la créature</h2>
+          <p class="lede">Écrivez ce que vous voulez voir. Un modèle de langage propose un plan de corps, le moteur le vérifie et répare ce qui ne tient pas debout, puis l'évolution règle sa démarche.</p>
+          <form id="studio-form" class="studio-form">
+            <textarea id="studio-prompt" rows="3" maxlength="500" placeholder="une créature à long cou qui galope comme un cheval"></textarea>
+            <button class="btn primary" type="submit">Fabriquer la créature</button>
+          </form>
+          <div class="genesis-ideas" id="studio-ideas"></div>
+          <div class="genesis-status hidden" id="studio-status"></div>
+          <h3>Déjà fabriquées</h3>
+          <div class="gallery" id="gallery"></div>
+        </article>
+
+        <article class="studio-eureka">
+          <h2>Faire écrire la récompense</h2>
+          <p class="lede">Pour l'apprentissage par renforcement, il faut dire à la créature ce qui est « bien ». Ici, le modèle écrit lui-même cette fonction de récompense en JavaScript, la teste dans un bac à sable, lit les résultats et la corrige. On compare ensuite avec la récompense écrite à la main. La méthode vient de l'article Eureka (NVIDIA, 2023).</p>
+          <form id="eureka-form" class="eureka-form">
+            <input id="eureka-objective" placeholder="sauter le plus haut possible" maxlength="200">
+            <select id="eureka-mode" title="Mode"><option value="run">Terrain libre</option><option value="sumo">Sumo</option></select>
+            <select id="eureka-creature" title="Créature"></select>
+            <select id="eureka-iters" title="Nombre de tours de correction"><option value="2">2 tours</option><option value="3">3 tours</option><option value="4">4 tours</option></select>
+            <button class="btn primary" id="eureka-go" type="submit">Lancer</button>
+          </form>
+          <div class="genesis-ideas" id="eureka-ideas"></div>
+          <pre class="terminal" id="eureka-log">Le journal de la recherche s'affichera ici.</pre>
+          <div id="eureka-result" class="hidden">
+            <table class="kpis three">
+              <tr><th>Récompense du modèle</th><th>Récompense écrite à la main</th><th>Écart</th></tr>
+              <tr><td class="num" id="eureka-best">—</td><td class="num" id="eureka-base">—</td><td class="num" id="eureka-gain">—</td></tr>
+            </table>
+            <p class="expl" id="eureka-expl"></p>
+            <div class="eureka-grid">
+              <div>
+                <h3>Score du juge à chaque tour</h3>
+                <canvas class="chart" id="eureka-chart"></canvas>
+                <h3>Ce qui compose la récompense</h3>
+                <div id="eureka-comps" class="comps"></div>
+                <button class="btn" id="eureka-spawn">Voir la créature entraînée dans l'arène</button>
+              </div>
+              <div>
+                <div class="segmented" id="code-tabs">
+                  <button data-code="best" class="active">Récompense du modèle</button>
+                  <button data-code="metric">Juge</button>
+                  <button data-code="baseline">Version manuelle</button>
+                </div>
+                <pre class="code" id="eureka-code"></pre>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div class="offline-panel">
+        <h3>Le serveur du modèle de langage est arrêté</h3>
+        <p>Ces fonctions parlent à un petit serveur Python. Dans un terminal, à la racine du projet :</p>
+        <pre class="code">npm run llm
+# sans clé d'API, avec des réponses simulées :
+npm run llm -- --provider mock serve</pre>
+        <p class="hint">Adresse attendue : <code id="llm-url"></code> (modifiable avec <code>?llm=</code> dans l'URL).</p>
+        <button class="btn primary" id="llm-retry">Réessayer</button>
+      </div>
+    </section>
+
+    <!-- Évolution -->
+    <section class="tab-page" id="tab-evo">
+      <div class="page evo-layout">
+        <div class="grid-card">
+          <h2>Carte des espèces</h2>
+          <p class="lede">Chaque case est une niche : la meilleure créature trouvée pour une forme de corps donnée (algorithme MAP-Elites). Cliquez sur une case pour la voir courir.</p>
+          <canvas id="grid-canvas"></canvas>
+          <div class="legend"><span>lente</span><i class="heat"></i><span>rapide</span></div>
+        </div>
+
+        <div class="preview-card">
+          <div class="stage small">
+            <canvas id="evo-canvas" class="view3d"></canvas>
+          </div>
+          <div class="preview-info">
+            <div>
+              <div class="creature-name" id="evo-sel-name">Meilleure créature</div>
+              <div class="sub" id="evo-sel-sub"></div>
+            </div>
+            <div class="preview-speed num" id="evo-sel-speed"></div>
+          </div>
+        </div>
+
+        <div class="stats-card">
+          <h2>Évolution <span class="chip" id="evo-source">archive</span></h2>
+          <div class="controls">
+            <button class="btn primary" id="evo-start">Lancer en direct</button>
+            <button class="btn" id="evo-restart" title="Repartir de zéro">Repartir de zéro</button>
+          </div>
+          <dl class="kpis">
+            <div><dt>Créatures évaluées</dt><dd class="num" id="kpi-evals">0</dd></div>
+            <div><dt>Niches occupées</dt><dd class="num" id="kpi-filled">0</dd></div>
+            <div><dt>Record (m/s)</dt><dd class="num" id="kpi-best">0</dd></div>
+            <div><dt>Évaluations par seconde</dt><dd class="num" id="kpi-rate">—</dd></div>
+          </dl>
+          <canvas class="chart" id="evo-chart"></canvas>
+          <h3>Carnet</h3>
+          <ol class="log" id="evo-log"></ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- Laboratoire -->
+    <section class="tab-page" id="tab-lab">
+      <div class="page lab-layout">
+        <article>
+          <div class="head-row">
+            <div>
+              <h2>Apprentissage par renforcement</h2>
+              <p class="lede">Une fois le corps trouvé par l'évolution, un réseau de neurones apprend à s'en servir (PPO).</p>
+            </div>
+            <select id="lab-creature"></select>
+          </div>
+          <div class="two">
+            <div><h3>Poursuite : récompense</h3><canvas class="chart" id="lab-reward"></canvas></div>
+            <div><h3>Poursuite : vitesse vers la cible</h3><canvas class="chart" id="lab-speed"></canvas></div>
+          </div>
+          <h3>Sumo : part de victoires</h3>
+          <canvas class="chart" id="lab-sumo"></canvas>
+          <p class="hint" id="lab-note"></p>
+        </article>
+        <article>
+          <h2>Tournoi de sumo</h2>
+          <p class="lede">Classement Elo, et part de victoires de chaque ligne contre chaque colonne.</p>
+          <div class="league">
+            <ol class="elo" id="elo-list"></ol>
+            <canvas id="league-matrix"></canvas>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div class="tooltip hidden" id="tooltip"></div>
+  <div class="toast hidden" id="toast"></div>
+  <div class="fatal hidden" id="fatal"></div>
+
+  <script type="module" src="src/app.ts"></script>
+</body>
+</html>

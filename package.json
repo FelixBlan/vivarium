@@ -1,0 +1,22 @@
+{
+  "name": "vivarium",
+  "version": "1.0.0",
+  "description": "Des créatures virtuelles évoluent, apprennent à courir et se battent au sumo, dans un moteur physique 3D écrit de zéro.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "llm": "node src/llm.ts",
+    "test": "node --test \"test/*.test.ts\"",
+    "build": "node src/build.ts",
+    "check": "tsc && tsc -p web",
+    "evolve": "node src/train/evolve.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}
