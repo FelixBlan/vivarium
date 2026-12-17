@@ -12,6 +12,7 @@ CORS limité à localhost pour que la page servie par `npm start` puisse appeler
 from __future__ import annotations
 
 import json
+import math
 import threading
 import traceback
 import uuid
@@ -95,10 +96,21 @@ class App:
         raise KeyError(path)
 
 
+def _finite(v):
+    """NaN et ±Infinity ne sont pas du JSON valide : on les remplace par null."""
+    if isinstance(v, float) and not math.isfinite(v):
+        return None
+    if isinstance(v, dict):
+        return {k: _finite(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_finite(x) for x in v]
+    return v
+
+
 def make_handler(app: App):
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code, payload):
-            data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            data = json.dumps(_finite(payload), ensure_ascii=False, allow_nan=False).encode("utf-8")
             self.send_response(code)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             # Seules les pages servies par cette machine peuvent utiliser l'API (et donc la clé LLM).

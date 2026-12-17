@@ -109,5 +109,10 @@ def save_creature(creature: dict, out_dir: Path | None = None) -> Path:
     out_dir = out_dir or OUT_DIR / "creatures"
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{creature['id']}.json"
+    base, k = creature["id"], 2
+    while path.exists():  # même nom et même graine : on ne remplace jamais une créature existante
+        creature["id"] = f"{base}-v{k}"
+        path = out_dir / f"{creature['id']}.json"
+        k += 1
     path.write_text(json.dumps(creature, ensure_ascii=False, indent=1), encoding="utf-8")
     return path
