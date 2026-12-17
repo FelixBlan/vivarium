@@ -124,9 +124,18 @@ def cmd_curriculum(args):
 def cmd_vision(args):
     from .vision_elites import VisionElites, save_vision
     llm = _llm(args)
-    axes = [tuple(a.split(":", 1)) for a in args.axis]
-    if any(len(a) != 2 for a in axes):
-        raise SystemExit('un axe s\'écrit "pôle gauche:pôle droit"')
+    axes, metric_axes = [], {}
+    for i, spec in enumerate(args.axis):
+        parts = spec.split(":")
+        if parts[0] == "metric":  # metric:mesure:min:max:pôle gauche:pôle droit
+            if len(parts) != 6:
+                raise SystemExit('axe mesuré : "metric:airborneFrac:0:0.4:au sol:en l\'air"')
+            metric_axes[i] = (parts[1], float(parts[2]), float(parts[3]))
+            axes.append((parts[4], parts[5]))
+        elif len(parts) == 2:
+            axes.append((parts[0], parts[1]))
+        else:
+            raise SystemExit('un axe jugé à l\'œil s\'écrit "pôle gauche:pôle droit"')
     archive = ROOT / "data" / "evolution.json"
     cells = load_json(archive)["cells"] if archive.is_file() else []
     if args.seed_pick == "best":
@@ -140,7 +149,7 @@ def cmd_vision(args):
         seeds.append(load_json(p)["genome"])
     with Simulator() as sim:
         ve = VisionElites(llm, sim, axes=axes, bins=args.bins, batch=args.batch, seed=args.seed,
-                          ratings=args.ratings, design_every=args.design_every)
+                          ratings=args.ratings, design_every=args.design_every, metric_axes=metric_axes)
         result = ve.run(seeds, generations=args.generations)
         out = save_vision(result, sim, Path(args.out) if args.out else None)
     print(f"{len(result['cells'])} cases remplies → {out}")

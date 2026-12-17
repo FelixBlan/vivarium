@@ -27,11 +27,12 @@ rangée du bas = vue de dessus ; le temps avance de gauche à droite sur 4 secon
 la créature, les traits verticaux fins sont des repères fixes du sol tous les 0,5 m (s'ils défilent,
 la créature avance). Torse en rouge, membres en bleu.
 Pour chaque créature, place-la sur chaque axe par un nombre entre 0 (pôle de gauche) et 1
-(pôle de droite), et décris sa locomotion en moins de 10 mots.
+(pôle de droite), décris sa locomotion en moins de 10 mots, et donne-lui un nom d'espèce
+court et évocateur (un seul mot, inventé).
 Axes :
 {axes}
 Réponds uniquement par un JSON :
-{{"creatures": [{{"image": 1, "axes": [<nombre>, ...], "description": "..."}}, ...]}}"""
+{{"creatures": [{{"image": 1, "axes": [<nombre>, ...], "description": "...", "name": "..."}}, ...]}}"""
 
 
 def _rank(v: list[float]) -> list[float]:
@@ -60,8 +61,11 @@ def _spearman(x: list[float], y: list[float]) -> float | None:
 
 class VisionElites:
     def __init__(self, llm: LLM, sim: Simulator, *, axes: list[tuple[str, str]], bins: int = 3, batch: int = 4,
-                 seed: int = 1, ratings: int = 2, design_every: int = 0, log=print):
+                 seed: int = 1, ratings: int = 2, design_every: int = 0, metric_axes: dict | None = None, log=print):
         self.llm, self.sim, self.axes, self.bins, self.batch = llm, sim, axes, bins, batch
+        # Axes mesurés par la physique plutôt qu'à l'œil : {indice: (mesure, min, max)}.
+        self.metric_axes = metric_axes or {}
+        self.vision_idx = [i for i in range(len(axes)) if i not in self.metric_axes]
         self.ratings, self.design_every = max(1, ratings), design_every
         self.designs: list[dict] = []
         self.rng = random.Random(seed)
@@ -72,7 +76,9 @@ class VisionElites:
         self.history: list[dict] = []
 
     def describe(self, genomes: list[dict]) -> list[dict]:
-        content = [{"type": "text", "text": VISION.format(axes="\n".join(f"{i + 1}. {a} (0) ↔ {b} (1)" for i, (a, b) in enumerate(self.axes)))}]
+        vaxes = [self.axes[i] for i in self.vision_idx]
+        listed = "\n".join(f"{i + 1}. {a} (0) ↔ {b} (1)" for i, (a, b) in enumerate(vaxes)) or "(aucun : laisse `axes` vide)"
+        content = [{"type": "text", "text": VISION.format(axes=listed)}]
         for i, g in enumerate(genomes):
             frames = self.sim.call("film", creatures=[{"genome": g}], seconds=4, frames=6)["frames"]
             content += [{"type": "text", "text": f"Image {i + 1} :"}, {"type": "image_url", "image_url": {"url": data_url(filmstrip(frames))}}]
@@ -84,13 +90,13 @@ class VisionElites:
             out = []
             for it in sorted(items, key=lambda x: x.get("image", 0) if isinstance(x, dict) else 0):
                 axes = it.get("axes") if isinstance(it, dict) else None
-                if not isinstance(axes, list) or len(axes) != len(self.axes):
-                    raise ValidationFailed([f"chaque créature doit avoir {len(self.axes)} valeurs dans `axes`"])
+                if not isinstance(axes, list) or len(axes) != len(vaxes):
+                    raise ValidationFailed([f"chaque créature doit avoir {len(vaxes)} valeurs dans `axes`"])
                 try:
                     axes = [min(1.0, max(0.0, float(a))) for a in axes]
                 except (TypeError, ValueError):
                     raise ValidationFailed(["les valeurs des axes doivent être des nombres entre 0 et 1"]) from None
-                out.append({"axes": axes, "description": str(it.get("description", ""))[:120]})
+                out.append({"axes": axes, "description": str(it.get("description", ""))[:120], "name": str(it.get("name", ""))[:30]})
             return out
 
         result, _ = ask_json(self.llm, [{"role": "user", "content": content}], validate=validate, task="vision", temperature=0.2, max_tokens=2000)
@@ -119,11 +125,22 @@ class VisionElites:
         if not runs:
             raise ValidationFailed(["aucune notation valide"])
         out = []
+        nv = len(self.vision_idx)
         for i in range(len(genomes)):
             vals = [r[i]["axes"] for r in runs]
-            mean = [sum(v[k] for v in vals) / len(vals) for k in range(len(self.axes))]
-            spread = [max(v[k] for v in vals) - min(v[k] for v in vals) for k in range(len(self.axes))]
-            out.append({"axes": mean, "spread": spread, "ratings": len(vals), "description": runs[0][i]["description"]})
+            vmean = [sum(v[k] for v in vals) / len(vals) for k in range(nv)]
+            vspread = [max(v[k] for v in vals) - min(v[k] for v in vals) for k in range(nv)]
+            axes, spread, measured = [0.0] * len(self.axes), [0.0] * len(self.axes), {}
+            for k, idx in enumerate(self.vision_idx):
+                axes[idx], spread[idx] = vmean[k], vspread[k]
+            if self.metric_axes:
+                m = self.sim.rollout(genomes[i], seconds=8)["metrics"]
+                for idx, (key, lo, hi) in self.metric_axes.items():
+                    v = m.get(key) or 0.0
+                    measured[key] = round(v, 4)
+                    axes[idx] = min(1.0, max(0.0, (v - lo) / (hi - lo)))
+            out.append({"axes": axes, "spread": spread, "measured": measured, "ratings": len(vals),
+                        "description": runs[0][i]["description"], "name": runs[0][i].get("name", "")})
         return out
 
     def target_prompt(self, cell: tuple) -> str:
@@ -172,7 +189,8 @@ class VisionElites:
                     d["obtained"], d["axes"] = list(key), [round(a, 3) for a in lab["axes"]]
             old = self.archive.get(key)
             if old is None or f > old["fitness"]:
-                self.archive[key] = {"cell": list(key), "axes": lab["axes"], "spread": lab.get("spread"), "description": lab["description"], "fitness": f,
+                self.archive[key] = {"cell": list(key), "axes": lab["axes"], "spread": lab.get("spread"), "measured": lab.get("measured"),
+                                     "name": lab.get("name", ""), "description": lab["description"], "fitness": f,
                                      "genome": g, "origin": origin}
         fit = [e["fitness"] for e in self.archive.values()]
         self.history.append({"evaluations": self.evaluations, "filled": len(fit), "best": max(fit), "mean": sum(fit) / len(fit)})
@@ -195,7 +213,7 @@ class VisionElites:
                 self.log(f"  re-notation ratée : {str(e)[:80]}")
                 continue
             again += [(e, lab) for e, lab in zip(chunk, labels)]
-        diffs = [[abs(e["axes"][k] - lab["axes"][k]) for (e, lab) in again] for k in range(len(self.axes))]
+        diffs = [[abs(e["axes"][k] - lab["axes"][k]) for (e, lab) in again] if k in self.vision_idx else [] for k in range(len(self.axes))]
         stability = {"items": len(again), "meanAbsDiff": [round(sum(d) / len(d), 3) if d else None for d in diffs],
                      "sameCell": round(sum(self.cell(lab["axes"]) == tuple(e["cell"]) for e, lab in again) / len(again), 3) if again else None}
 
@@ -245,6 +263,7 @@ class VisionElites:
         cells = sorted(self.archive.values(), key=lambda e: e["cell"])
         return {"settings": {"seed": self._seed, "bins": self.bins, "batch": self.batch, "generations": generations, "seeds": len(seeds),
                              "ratings": self.ratings, "designEvery": self.design_every,
+                             "metricAxes": {str(k): {"metric": v[0], "min": v[1], "max": v[2]} for k, v in self.metric_axes.items()},
                              "film": {"seconds": 4, "frames": 6}, "fitness": "score de course du cœur (evaluate, 10 s)"},
                 "audit": audit,
                 "designs": [{k: v for k, v in d.items() if k != "genome"} for d in self.designs],
@@ -285,9 +304,9 @@ def save_vision(result: dict, sim: Simulator, out_dir: Path | None = None) -> Pa
     lines = [f"# MAP-Elites jugé par un modèle de vision", "",
              f"Axes : **{ax[0][0]} ↔ {ax[0][1]}** (horizontal)" + (f", **{ax[1][0]} ↔ {ax[1][1]}** (vertical, bas → haut)" if len(ax) > 1 else ""),
              f"Modèle `{result['model']}` · {result['evaluations']} créatures notées · {len(result['cells'])} cases remplies", "",
-             "![élites](mosaic.png)", "", "| case | vitesse (m/s) | description du modèle |", "|---|---|---|"]
+             "![élites](mosaic.png)", "", "| case | vitesse (m/s) | nom donné par le modèle | description du modèle |", "|---|---|---|---|"]
     for e in sorted(result["cells"], key=lambda e: -e["fitness"]):
-        lines.append(f"| {tuple(e['cell'])} | {e['fitness']:.2f} | {e['description']} |")
+        lines.append(f"| {tuple(e['cell'])} | {e['fitness']:.2f} | {e.get('name', '')} | {e['description']} |")
     au = result.get("audit")
     if au:
         st = au["stability"]

@@ -119,6 +119,8 @@ Le rapport (`llm/out/curriculum/`) dessine l'arbre des compétences.
 
 ```bash
 python -m llm vision --axis "rampe au sol:galope en bondissant" --axis "trapu et bas:élancé et haut"
+# un axe peut aussi être mesuré par la physique : metric:<mesure>:<min>:<max>:<pôle gauche>:<pôle droit>
+python -m llm vision --axis "metric:airborneFrac:0:0.4:au sol:en l'air" --axis "trapu et bas:élancé et haut"
 ```
 
 Chaque créature est filmée (planche PNG : vue de côté et de dessus sur 4 s, rendue en Python pur),
@@ -161,42 +163,45 @@ ballons sont lancés sur la créature), 2 encore trop dures (« Course rapide »
 guidé »), qui orientent la suite. Voir `llm/out/curriculum/archive.json` (réglages, code de chaque tâche,
 scores et seuils). Les quatre créatures dessinées par Gemini sont dans `llm/out/creatures/`.
 
-MAP-Elites jugé par la vision de Gemini (`gemini-3.5-flash`), axes « rampe au sol ↔ galope en
-bondissant » et « trapu et bas ↔ élancé et haut ». Deux essais, données dans `llm/out/vision-elites/`
-(essai 1) et `llm/out/vision-elites-v2/` (essai 2) : `archive.json` contient réglages, notes,
-descriptions et contrôles, `mosaic.png` la grille.
+MAP-Elites et modèle de vision (`gemini-3.5-flash`). Trois essais, données dans
+`llm/out/vision-elites/`, `-v2/` et `-v3/` (`archive.json` : réglages, notes, mesures, descriptions,
+contrôles).
 
-| | Essai 1 | Essai 2 |
-|---|---|---|
-| Grille | 5×5 | 3×3 |
-| Notations par créature | 1 | 2, moyennées, images dans un ordre différent |
-| Créatures de départ | 8 meilleures de l'archive + 2 dessinées par Gemini | 12 réparties sur toute l'archive + 3 dessinées par Gemini |
-| Générations × enfants | 10 × 4 | 12 × 4, dont 1 créature dessinée par Gemini pour une case vide toutes les 3 générations |
-| Créatures notées / appels au modèle | 40 / 15 | 58 / 45 |
-| Cases remplies | 7 / 25 | 7 / 9 |
-| Re-notation des élites : écart moyen par axe | 0,20 / 0,10 | 0,11 / 0,17 |
-| Re-notation : même case | 0 % | 29 % (11 % attendu au hasard) |
+| | Essai 1 | Essai 2 | Essai 3 |
+|---|---|---|---|
+| Axe « galop » | vision | vision | **mesuré** : part du temps sans contact au sol, 0 à 40 % |
+| Axe « trapu ↔ élancé » | vision | vision | vision |
+| Grille | 5×5 | 3×3 | 3×3 |
+| Notations moyennées par créature | 1 | 2 | 2 |
+| Créatures de départ | 8 meilleures de l'archive + 2 dessinées par Gemini | 12 réparties sur l'archive + 3 dessinées | idem essai 2 |
+| Générations × enfants | 10 × 4 | 12 × 4, dont 1 créature dessinée par Gemini pour une case vide toutes les 3 générations | idem essai 2 |
+| Créatures notées / appels au modèle | 40 / 15 | 58 / 45 | 62 / 46 |
+| Cases remplies | 7 / 25 | 7 / 9 | **8 / 9** |
+| Re-notation : même case | 0 % (~4 % au hasard) | 29 % (~11 % au hasard) | 38 % (~33 % au hasard : seul l'axe vision peut bouger) |
 
 Ce que ça montre :
-- **Le juge reste bruité.** Moyenner deux notations et passer à 3 cases par axe ne suffit pas :
-  moins d'un tiers des élites retombent dans la même case quand on les refait noter.
-- **L'axe « trapu ↔ élancé » mesure bien la hauteur** (Spearman +0,68 avec la hauteur moyenne à
-  l'essai 2, +0,89 avec la hauteur au repos à l'essai 1, sur 7 élites). **L'axe « rampe ↔ galope »
-  ne mesure pas le galop** : à l'essai 2 il suit surtout la hauteur au repos (+0,79) et pas le temps
-  passé en l'air (+0,07).
-- **Les cases « galope » et « élancé » sont atteintes, mais pas par de bons coureurs.** La case
-  « élancé » est occupée par une créature qui se cabre et bascule, et la case « galope, trapu » par
-  une créature retournée (vitesse négative). Seul « bipède rebondissant » (galope, milieu) avance
-  vraiment (1,77 m/s).
-- **Gemini ne sait pas encore dessiner pour une case :** sur 3 créatures dessinées pour une case
-  vide, aucune n'y est tombée une fois notée (la 4e demande a échoué, Google était surchargé).
+- **Mesurer le galop au lieu de le juger à l'œil règle le problème de cet axe** : il est exact et
+  reproductible par construction, et la grille se remplit mieux (8 cases sur 9). Le coin « souvent
+  en l'air et élancé », vide avant, est occupé par une créature qui avance vraiment (« Echassier »,
+  1,53 m/s, en l'air 46 % du temps). Limite : « sans contact au sol » compte aussi les créatures qui
+  basculent en rebondissant (« Bascule », en l'air 57 % du temps, oscille sur place).
+- **L'axe jugé par Gemini reste peu fiable.** À l'essai 3, refaire noter les élites ne les replace
+  dans la même case guère plus souvent que le hasard, et l'axe « élancé » suit moins bien la hauteur
+  réelle qu'avant (+0,53 avec la hauteur au repos, −0,05 avec la hauteur moyenne, 8 élites). À
+  l'essai 2 il la suivait mieux (+0,68) : avec si peu d'élites, ces corrélations varient beaucoup.
+- **Gemini sait décrire et nommer** (« Echassier : marche sur ses longues pattes en restant
+  verticale », « Glisseur : glisse sur le ventre en poussant des pattes ») : c'est le rôle qu'on lui
+  garde.
+- **Gemini ne sait pas encore dessiner pour une case** : 0 créature dans la case visée sur 3 à
+  l'essai 2 et 0 sur 3 à l'essai 3 (une demande par essai a échoué, Google était surchargé).
 
-Pistes : donner au juge des images de référence notées (ancres), mesurer le galop par des chiffres
-(temps en l'air, contacts) plutôt qu'à l'œil, et garder le juge visuel pour décrire et nommer.
-Commande de l'essai 2 : `python -m llm vision --bins 3 --ratings 2 --seeds 12 --generations 12
---design-every 3 --creature llm/out/creatures/llm-scarabattant-1.json --creature
-llm/out/creatures/llm-arachnida-veloce-2.json --creature llm/out/creatures/llm-girafeau-4.json --out
-llm/out/vision-elites-v2` (graine 1).
+Conclusion pratique : axes de diversité mesurés par la physique, modèle de vision pour décrire et
+nommer. Pour qu'un axe jugé à l'œil devienne fiable, il faudrait des images de référence notées
+(ancres) ou plusieurs juges. Commande de l'essai 3 (graine 1) : `python -m llm vision --axis
+"metric:airborneFrac:0:0.4:toujours au sol:souvent en l'air (galop, bonds)" --axis "trapu et
+bas:élancé et haut" --bins 3 --ratings 2 --seeds 12 --generations 12 --design-every 3 --creature
+llm/out/creatures/llm-scarabattant-1.json --creature llm/out/creatures/llm-arachnida-veloce-2.json
+--creature llm/out/creatures/llm-girafeau-4.json --out llm/out/vision-elites-v3`.
 
 ## API pour l'arène web
 

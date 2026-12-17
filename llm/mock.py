@@ -156,9 +156,10 @@ class MockLLM(LLM):
 
     def _vision(self, user, messages, rng):
         n = sum(1 for part in user if isinstance(part, dict) and part.get("type") == "image_url")
-        k = len(re.findall(r"↔", user[0]["text"])) if isinstance(user, list) else 2
+        k = len(re.findall(r"^\d+\. .*↔", user[0]["text"], re.M)) if isinstance(user, list) else 2
         return json.dumps({"creatures": [{"image": i + 1, "axes": [round(rng.random(), 2) for _ in range(k)],
-                                          "description": rng.choice(["trottine en zigzag", "rampe sur le ventre", "galope par bonds"])}
+                                          "description": rng.choice(["trottine en zigzag", "rampe sur le ventre", "galope par bonds"]),
+                                          "name": rng.choice(SYLLABLES).capitalize() + rng.choice(SYLLABLES)}
                                          for i in range(n)]}, ensure_ascii=False)
 
     # Curriculum ------------------------------------------------------------------------
