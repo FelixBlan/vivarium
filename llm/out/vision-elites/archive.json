@@ -1,0 +1,1437 @@
+{
+ "settings": {
+  "seed": 1,
+  "bins": 5,
+  "batch": 4,
+  "generations": 10,
+  "seeds": 10,
+  "film": {
+   "seconds": 4,
+   "frames": 6
+  },
+  "fitness": "score de course du cœur (evaluate, 10 s)"
+ },
+ "audit": {
+  "stability": {
+   "items": 7,
+   "meanAbsDiff": [
+    0.2,
+    0.1
+   ],
+   "sameCell": 0.0
+  },
+  "spearman": {
+   "rampe au sol ↔ galope en bondissant": {
+    "meanHeight": 0.727,
+    "restHeight": 0.709,
+    "airborneFrac": 0.245,
+    "meanSpeed": 0.6,
+    "meanEffort": -0.709,
+    "fallenFrac": -0.52,
+    "parts": 0.772,
+    "mass": 0.346
+   },
+   "trapu et bas ↔ élancé et haut": {
+    "meanHeight": 0.482,
+    "restHeight": 0.889,
+    "airborneFrac": 0.615,
+    "meanSpeed": 0.222,
+    "meanEffort": -0.778,
+    "fallenFrac": 0.212,
+    "parts": 0.491,
+    "mass": -0.259
+   }
+  },
+  "n": 7
+ },
+ "axes": [
+  [
+   "rampe au sol",
+   "galope en bondissant"
+  ],
+  [
+   "trapu et bas",
+   "élancé et haut"
+  ]
+ ],
+ "bins": 5,
+ "model": "gemini-3.5-flash",
+ "evaluations": 40,
+ "history": [
+  {
+   "evaluations": 4,
+   "filled": 2,
+   "best": 4.290524169864122,
+   "mean": 4.271753259878071
+  },
+  {
+   "evaluations": 8,
+   "filled": 2,
+   "best": 4.290524169864122,
+   "mean": 4.271753259878071
+  },
+  {
+   "evaluations": 10,
+   "filled": 4,
+   "best": 4.290524169864122,
+   "mean": 2.382770825326597
+  },
+  {
+   "evaluations": 13,
+   "filled": 4,
+   "best": 4.290524169864122,
+   "mean": 2.580985946521609
+  },
+  {
+   "evaluations": 16,
+   "filled": 5,
+   "best": 4.290524169864122,
+   "mean": 2.0853862968835353
+  },
+  {
+   "evaluations": 19,
+   "filled": 5,
+   "best": 4.290524169864122,
+   "mean": 2.0853862968835353
+  },
+  {
+   "evaluations": 21,
+   "filled": 6,
+   "best": 4.290524169864122,
+   "mean": 1.7262280000611359
+  },
+  {
+   "evaluations": 24,
+   "filled": 6,
+   "best": 4.290524169864122,
+   "mean": 1.8505893135518408
+  },
+  {
+   "evaluations": 26,
+   "filled": 6,
+   "best": 4.290524169864122,
+   "mean": 1.8505893135518408
+  },
+  {
+   "evaluations": 30,
+   "filled": 6,
+   "best": 4.290524169864122,
+   "mean": 1.8542648433410145
+  },
+  {
+   "evaluations": 34,
+   "filled": 7,
+   "best": 4.290524169864122,
+   "mean": 1.5817411119181952
+  },
+  {
+   "evaluations": 37,
+   "filled": 7,
+   "best": 4.290524169864122,
+   "mean": 1.5817411119181952
+  },
+  {
+   "evaluations": 40,
+   "filled": 7,
+   "best": 4.290524169864122,
+   "mean": 1.5817411119181952
+  }
+ ],
+ "cells": [
+  {
+   "cell": [
+    0,
+    1
+   ],
+   "axes": [
+    0.1,
+    0.2
+   ],
+   "description": "Avance à plat ventre par poussées courtes.",
+   "fitness": 1.0018181246974571,
+   "genome": {
+    "freq": 2.98435,
+    "spine": [
+     {
+      "len": 0.5,
+      "rad": 0.18,
+      "joint": [
+       {
+        "amp": 0.20987,
+        "phase": 0.89867,
+        "off": -0.18479,
+        "turn": 1.02314
+       },
+       {
+        "amp": 0.75672,
+        "phase": 0.38137,
+        "off": -0.05751,
+        "turn": -0.1877
+       }
+      ]
+     },
+     {
+      "len": 0.39923,
+      "rad": 0.16297,
+      "joint": [
+       {
+        "amp": 0.06039,
+        "phase": 0.05231,
+        "off": 0.0318,
+        "turn": -0.42616
+       },
+       {
+        "amp": 0.11671,
+        "phase": 0.68912,
+        "off": -0.23291,
+        "turn": -0.26559
+       }
+      ]
+     }
+    ],
+    "limbs": [
+     {
+      "seg": 0,
+      "pos": 0.5,
+      "azimuth": 1.8,
+      "mirror": true,
+      "mirrorPhase": 0.66427,
+      "links": [
+       {
+        "len": 0.35,
+        "rad": 0.07,
+        "pitch": 0.15082,
+        "splay": 0.52193,
+        "joint": [
+         {
+          "amp": 0.70716,
+          "phase": 0.00494,
+          "off": -0.26876,
+          "turn": 0.74984
+         },
+         {
+          "amp": 0.55367,
+          "phase": 0.34218,
+          "off": 0.06296,
+          "turn": -1.8728
+         }
+        ]
+       },
+       {
+        "len": 0.35445,
+        "rad": 0.05,
+        "pitch": 0.55,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.93648,
+          "phase": 0.05535,
+          "off": 0.0967,
+          "turn": 0.95218
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 1,
+      "pos": -0.48681,
+      "azimuth": 1.97474,
+      "mirror": true,
+      "mirrorPhase": 0.51893,
+      "links": [
+       {
+        "len": 0.35,
+        "rad": 0.07,
+        "pitch": -0.2,
+        "splay": 0.58353,
+        "joint": [
+         {
+          "amp": 0.95176,
+          "phase": 0.4757,
+          "off": 0.33292,
+          "turn": -0.19657
+         },
+         {
+          "amp": 0.36803,
+          "phase": 0.02872,
+          "off": -0.07155,
+          "turn": 0.35039
+         }
+        ]
+       },
+       {
+        "len": 0.34119,
+        "rad": 0.04637,
+        "pitch": 0.15,
+        "splay": -0.03158,
+        "joint": [
+         {
+          "amp": 0.818,
+          "phase": 0.89524,
+          "off": 0.37653,
+          "turn": 1.27082
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 0,
+      "pos": 1,
+      "azimuth": 0.2546,
+      "mirror": false,
+      "mirrorPhase": 0.12787,
+      "links": [
+       {
+        "len": 0.30412,
+        "rad": 0.1,
+        "pitch": 1.3708,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.11447,
+          "phase": 0.07494,
+          "off": 0.50278,
+          "turn": 0.52349
+         },
+         {
+          "amp": 0.0548,
+          "phase": 0.28635,
+          "off": -0.14985,
+          "turn": -0.37566
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "origin": "mutation"
+  },
+  {
+   "cell": [
+    0,
+    2
+   ],
+   "axes": [
+    0.1,
+    0.4
+   ],
+   "description": "Roulade chaotique au sol",
+   "fitness": -0.10496260062017967,
+   "genome": {
+    "freq": 3,
+    "spine": [
+     {
+      "len": 0.5,
+      "rad": 0.1424,
+      "joint": [
+       {
+        "amp": 0,
+        "phase": 0.23193,
+        "off": -0.07519,
+        "turn": 1.04969
+       },
+       {
+        "amp": 0.71935,
+        "phase": 0.38137,
+        "off": -0.05751,
+        "turn": -0.13928
+       }
+      ]
+     },
+     {
+      "len": 0.36349,
+      "rad": 0.16,
+      "joint": [
+       {
+        "amp": 0.05431,
+        "phase": 0.05231,
+        "off": 0.0318,
+        "turn": -0.4206
+       },
+       {
+        "amp": 0.11671,
+        "phase": 0.90197,
+        "off": -0.21638,
+        "turn": -0.26459
+       }
+      ]
+     }
+    ],
+    "limbs": [
+     {
+      "seg": 0,
+      "pos": 0.5,
+      "azimuth": 1.8,
+      "mirror": true,
+      "mirrorPhase": 0.69945,
+      "links": [
+       {
+        "len": 0.35,
+        "rad": 0.07497,
+        "pitch": 0.72378,
+        "splay": 0.41476,
+        "joint": [
+         {
+          "amp": 0.79441,
+          "phase": 0.0109,
+          "off": -0.25746,
+          "turn": 0.64611
+         },
+         {
+          "amp": 0.55367,
+          "phase": 0.43363,
+          "off": 0.02377,
+          "turn": -1.8728
+         }
+        ]
+       },
+       {
+        "len": 0.35,
+        "rad": 0.05,
+        "pitch": 0.55,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.93648,
+          "phase": 0.1301,
+          "off": 0.0967,
+          "turn": 0.95218
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 1,
+      "pos": -0.68059,
+      "azimuth": 1.74596,
+      "mirror": true,
+      "mirrorPhase": 0.36007,
+      "links": [
+       {
+        "len": 0.34397,
+        "rad": 0.08956,
+        "pitch": -0.24144,
+        "splay": 0.6,
+        "joint": [
+         {
+          "amp": 0.69952,
+          "phase": 0.4757,
+          "off": 0.33292,
+          "turn": -0.27735
+         },
+         {
+          "amp": 0.23105,
+          "phase": 0.02872,
+          "off": -0.10271,
+          "turn": 0.35039
+         }
+        ]
+       },
+       {
+        "len": 0.31071,
+        "rad": 0.08315,
+        "pitch": 0.15,
+        "splay": -0.5,
+        "joint": [
+         {
+          "amp": 0.85176,
+          "phase": 0.89524,
+          "off": 0.51979,
+          "turn": 1.13961
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 0,
+      "pos": 1,
+      "azimuth": 0.2,
+      "mirror": false,
+      "mirrorPhase": 0.09998,
+      "links": [
+       {
+        "len": 0.28544,
+        "rad": 0.1,
+        "pitch": 1.48259,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.11447,
+          "phase": 0.15689,
+          "off": 0.50278,
+          "turn": 0.74233
+         },
+         {
+          "amp": 0.0548,
+          "phase": 0.28635,
+          "off": -0.1366,
+          "turn": -0.40644
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "origin": "mutation"
+  },
+  {
+   "cell": [
+    1,
+    1
+   ],
+   "axes": [
+    0.2,
+    0.3
+   ],
+   "description": "Rampe maladroitement au ras du sol",
+   "fitness": 0.9007169032769301,
+   "genome": {
+    "freq": 2.98435,
+    "spine": [
+     {
+      "len": 0.5,
+      "rad": 0.18,
+      "joint": [
+       {
+        "amp": 0.20987,
+        "phase": 0.89867,
+        "off": -0.18479,
+        "turn": 1.02314
+       },
+       {
+        "amp": 0.75672,
+        "phase": 0.38137,
+        "off": -0.05751,
+        "turn": -0.1877
+       }
+      ]
+     },
+     {
+      "len": 0.39923,
+      "rad": 0.16297,
+      "joint": [
+       {
+        "amp": 0.06039,
+        "phase": 0.05231,
+        "off": 0.0318,
+        "turn": -0.37205
+       },
+       {
+        "amp": 0.11671,
+        "phase": 0.85639,
+        "off": -0.23291,
+        "turn": -0.26559
+       }
+      ]
+     }
+    ],
+    "limbs": [
+     {
+      "seg": 0,
+      "pos": 0.5,
+      "azimuth": 1.8,
+      "mirror": true,
+      "mirrorPhase": 0.66427,
+      "links": [
+       {
+        "len": 0.35,
+        "rad": 0.07,
+        "pitch": 0.15082,
+        "splay": 0.52193,
+        "joint": [
+         {
+          "amp": 0.7678,
+          "phase": 0.00494,
+          "off": -0.26876,
+          "turn": 0.64263
+         },
+         {
+          "amp": 0.55367,
+          "phase": 0.34218,
+          "off": 0.06296,
+          "turn": -1.8728
+         }
+        ]
+       },
+       {
+        "len": 0.35445,
+        "rad": 0.05,
+        "pitch": 0.55,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.93648,
+          "phase": 0.12595,
+          "off": 0.0967,
+          "turn": 0.95218
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 1,
+      "pos": -0.48681,
+      "azimuth": 1.97474,
+      "mirror": true,
+      "mirrorPhase": 0.51893,
+      "links": [
+       {
+        "len": 0.35,
+        "rad": 0.07,
+        "pitch": -0.2,
+        "splay": 0.58353,
+        "joint": [
+         {
+          "amp": 0.95176,
+          "phase": 0.4757,
+          "off": 0.33292,
+          "turn": -0.01057
+         },
+         {
+          "amp": 0.27353,
+          "phase": 0.02872,
+          "off": -0.01802,
+          "turn": 0.35039
+         }
+        ]
+       },
+       {
+        "len": 0.34119,
+        "rad": 0.04637,
+        "pitch": 0.15,
+        "splay": -0.03158,
+        "joint": [
+         {
+          "amp": 0.818,
+          "phase": 0.89524,
+          "off": 0.37653,
+          "turn": 1.27082
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 0,
+      "pos": 1,
+      "azimuth": 0.2546,
+      "mirror": false,
+      "mirrorPhase": 0.12787,
+      "links": [
+       {
+        "len": 0.30412,
+        "rad": 0.1,
+        "pitch": 1.3708,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.11447,
+          "phase": 0.07494,
+          "off": 0.50278,
+          "turn": 0.52349
+         },
+         {
+          "amp": 0.23785,
+          "phase": 0.28635,
+          "off": -0.09414,
+          "turn": -0.37566
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 1,
+      "pos": 0.68971,
+      "azimuth": 0.2546,
+      "mirror": false,
+      "mirrorPhase": 0.12787,
+      "links": [
+       {
+        "len": 0.30412,
+        "rad": 0.1,
+        "pitch": 1.3708,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.11447,
+          "phase": 0.07494,
+          "off": 0.50278,
+          "turn": 0.52349
+         },
+         {
+          "amp": 0.23785,
+          "phase": 0.28635,
+          "off": -0.09414,
+          "turn": -0.37566
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "origin": "mutation"
+  },
+  {
+   "cell": [
+    1,
+    2
+   ],
+   "axes": [
+    0.2,
+    0.4
+   ],
+   "description": "Rampe maladroitement en glissant sur le ventre.",
+   "fitness": 0.8006723203678809,
+   "genome": {
+    "freq": 3,
+    "spine": [
+     {
+      "len": 0.5,
+      "rad": 0.18,
+      "joint": [
+       {
+        "amp": 0.20987,
+        "phase": 0.91007,
+        "off": -0.18479,
+        "turn": 1.02314
+       },
+       {
+        "amp": 0.71935,
+        "phase": 0.38137,
+        "off": -0.05751,
+        "turn": -0.13928
+       }
+      ]
+     },
+     {
+      "len": 0.4,
+      "rad": 0.16,
+      "joint": [
+       {
+        "amp": 0.05431,
+        "phase": 0.05231,
+        "off": 0.0318,
+        "turn": -0.42616
+       },
+       {
+        "amp": 0.11671,
+        "phase": 0.68228,
+        "off": -0.21638,
+        "turn": -0.26559
+       }
+      ]
+     }
+    ],
+    "limbs": [
+     {
+      "seg": 0,
+      "pos": 0.5,
+      "azimuth": 1.8,
+      "mirror": true,
+      "mirrorPhase": 0.66427,
+      "links": [
+       {
+        "len": 0.35,
+        "rad": 0.07,
+        "pitch": 0.2,
+        "splay": 0.5,
+        "joint": [
+         {
+          "amp": 0.70716,
+          "phase": 0.0109,
+          "off": -0.25746,
+          "turn": 0.74984
+         },
+         {
+          "amp": 0.55367,
+          "phase": 0.35168,
+          "off": 0.06296,
+          "turn": -1.8728
+         }
+        ]
+       },
+       {
+        "len": 0.35,
+        "rad": 0.05,
+        "pitch": 0.55,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.93648,
+          "phase": 0.05535,
+          "off": 0.0967,
+          "turn": 0.95218
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 1,
+      "pos": -0.4,
+      "azimuth": 2,
+      "mirror": true,
+      "mirrorPhase": 0.51893,
+      "links": [
+       {
+        "len": 0.35,
+        "rad": 0.07,
+        "pitch": -0.2,
+        "splay": 0.6,
+        "joint": [
+         {
+          "amp": 0.93204,
+          "phase": 0.4757,
+          "off": 0.33292,
+          "turn": -0.27735
+         },
+         {
+          "amp": 0.36803,
+          "phase": 0.02872,
+          "off": -0.10271,
+          "turn": 0.35039
+         }
+        ]
+       },
+       {
+        "len": 0.35,
+        "rad": 0.05,
+        "pitch": 0.15,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.818,
+          "phase": 0.89524,
+          "off": 0.38991,
+          "turn": 1.26467
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 0,
+      "pos": 1,
+      "azimuth": 0.2,
+      "mirror": false,
+      "mirrorPhase": 0.12787,
+      "links": [
+       {
+        "len": 0.3,
+        "rad": 0.1,
+        "pitch": 1.3708,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.11447,
+          "phase": 0.07494,
+          "off": 0.50278,
+          "turn": 0.52349
+         },
+         {
+          "amp": 0.0548,
+          "phase": 0.28635,
+          "off": -0.1366,
+          "turn": -0.26254
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "origin": "graine"
+  },
+  {
+   "cell": [
+    2,
+    1
+   ],
+   "axes": [
+    0.4,
+    0.35
+   ],
+   "description": "Se redresse puis se traîne et bascule sur le sol.",
+   "fitness": -0.06956348405086263,
+   "genome": {
+    "freq": 3,
+    "spine": [
+     {
+      "len": 0.5,
+      "rad": 0.19061,
+      "joint": [
+       {
+        "amp": 0.20987,
+        "phase": 0.91007,
+        "off": -0.18479,
+        "turn": 1.02697
+       },
+       {
+        "amp": 0.75143,
+        "phase": 0.38137,
+        "off": -0.05751,
+        "turn": -0.13928
+       }
+      ]
+     },
+     {
+      "len": 0.39287,
+      "rad": 0.16,
+      "joint": [
+       {
+        "amp": 0.05431,
+        "phase": 0.83412,
+        "off": 0.50302,
+        "turn": -0.42616
+       },
+       {
+        "amp": 0.08449,
+        "phase": 0.68216,
+        "off": -0.21638,
+        "turn": -0.42329
+       }
+      ]
+     }
+    ],
+    "limbs": [
+     {
+      "seg": 0,
+      "pos": 0.52043,
+      "azimuth": 1.8,
+      "mirror": true,
+      "mirrorPhase": 0.87883,
+      "links": [
+       {
+        "len": 0.35,
+        "rad": 0.07128,
+        "pitch": 0.13813,
+        "splay": 0.5,
+        "joint": [
+         {
+          "amp": 0.03385,
+          "phase": 0.0109,
+          "off": -0.23962,
+          "turn": 1.24685
+         },
+         {
+          "amp": 0.545,
+          "phase": 0.35168,
+          "off": -0.19418,
+          "turn": -1.8728
+         }
+        ]
+       },
+       {
+        "len": 0.38715,
+        "rad": 0.0536,
+        "pitch": 0.56761,
+        "splay": -0.08731,
+        "joint": [
+         {
+          "amp": 0.91441,
+          "phase": 0.05535,
+          "off": 0.0967,
+          "turn": 0.95218
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 1,
+      "pos": -0.35064,
+      "azimuth": 2,
+      "mirror": true,
+      "mirrorPhase": 0.51893,
+      "links": [
+       {
+        "len": 0.35,
+        "rad": 0.06673,
+        "pitch": -0.24144,
+        "splay": 0.6,
+        "joint": [
+         {
+          "amp": 0.93204,
+          "phase": 0.43985,
+          "off": 0.33292,
+          "turn": -0.40472
+         },
+         {
+          "amp": 0.38823,
+          "phase": 0.02872,
+          "off": 0.07962,
+          "turn": 0.49259
+         }
+        ]
+       },
+       {
+        "len": 0.35,
+        "rad": 0.04658,
+        "pitch": 0.08573,
+        "splay": 0.05158,
+        "joint": [
+         {
+          "amp": 1.04654,
+          "phase": 0.9386,
+          "off": 0.32727,
+          "turn": 1.67577
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 0,
+      "pos": 1,
+      "azimuth": 0.2,
+      "mirror": false,
+      "mirrorPhase": 0.14979,
+      "links": [
+       {
+        "len": 0.3,
+        "rad": 0.1,
+        "pitch": 1.30187,
+        "splay": -0.0276,
+        "joint": [
+         {
+          "amp": 0.44989,
+          "phase": 0.07494,
+          "off": 0.54597,
+          "turn": 0.34867
+         },
+         {
+          "amp": 0.06008,
+          "phase": 0.29559,
+          "off": -0.1366,
+          "turn": 0.10027
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "origin": "mutation"
+  },
+  {
+   "cell": [
+    2,
+    2
+   ],
+   "axes": [
+    0.55,
+    0.4
+   ],
+   "description": "Déplacement quadrupède bas avec flexions dorsales légères",
+   "fitness": 4.25298234989202,
+   "genome": {
+    "freq": 2.99148,
+    "spine": [
+     {
+      "len": 0.53557,
+      "rad": 0.13383,
+      "joint": [
+       {
+        "amp": 0.92901,
+        "phase": 0.88566,
+        "off": -0.1522,
+        "turn": 0.83204
+       },
+       {
+        "amp": 0.44206,
+        "phase": 0.12397,
+        "off": -0.25864,
+        "turn": -0.02024
+       }
+      ]
+     },
+     {
+      "len": 0.65689,
+      "rad": 0.16022,
+      "joint": [
+       {
+        "amp": 0.02907,
+        "phase": 0.96159,
+        "off": 0.05165,
+        "turn": 0.35127
+       },
+       {
+        "amp": 0.59819,
+        "phase": 0.56686,
+        "off": -0.11592,
+        "turn": -0.62905
+       }
+      ]
+     }
+    ],
+    "limbs": [
+     {
+      "seg": 0,
+      "pos": 0.92538,
+      "azimuth": 1.01221,
+      "mirror": true,
+      "mirrorPhase": 0.08092,
+      "links": [
+       {
+        "len": 0.14456,
+        "rad": 0.06788,
+        "pitch": 0.33024,
+        "splay": 0.39229,
+        "joint": [
+         {
+          "amp": 0.02307,
+          "phase": 0.23817,
+          "off": 0.40831,
+          "turn": -0.28794
+         },
+         {
+          "amp": 0.23748,
+          "phase": 0.33717,
+          "off": -0.58257,
+          "turn": 0.38246
+         }
+        ]
+       },
+       {
+        "len": 0.26508,
+        "rad": 0.06674,
+        "pitch": -0.41452,
+        "splay": 0.05662,
+        "joint": [
+         {
+          "amp": 0.26706,
+          "phase": 0.73933,
+          "off": -0.2397,
+          "turn": 1.45978
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 1,
+      "pos": 0.04145,
+      "azimuth": 0.75008,
+      "mirror": true,
+      "mirrorPhase": 0.93418,
+      "links": [
+       {
+        "len": 0.18995,
+        "rad": 0.09402,
+        "pitch": 0.1247,
+        "splay": 0.22937,
+        "joint": [
+         {
+          "amp": 0.50005,
+          "phase": 0.68251,
+          "off": 0.45848,
+          "turn": 0.65149
+         },
+         {
+          "amp": 0.41997,
+          "phase": 0.06639,
+          "off": -0.02743,
+          "turn": -0.45211
+         }
+        ]
+       },
+       {
+        "len": 0.25296,
+        "rad": 0.09124,
+        "pitch": 0.81638,
+        "splay": 0.82542,
+        "joint": [
+         {
+          "amp": 0.93014,
+          "phase": 0.52469,
+          "off": -0.53867,
+          "turn": -0.16371
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 1,
+      "pos": -0.47577,
+      "azimuth": 0.98584,
+      "mirror": true,
+      "mirrorPhase": 0.07238,
+      "links": [
+       {
+        "len": 0.49001,
+        "rad": 0.05349,
+        "pitch": 0.5235,
+        "splay": 0.39684,
+        "joint": [
+         {
+          "amp": 0.46021,
+          "phase": 0.81255,
+          "off": -0.36855,
+          "turn": -0.15361
+         },
+         {
+          "amp": 0.05358,
+          "phase": 0.1123,
+          "off": -0.20134,
+          "turn": -0.21413
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 0,
+      "pos": -0.13024,
+      "azimuth": 0.8872,
+      "mirror": false,
+      "mirrorPhase": 0.56593,
+      "links": [
+       {
+        "len": 0.34214,
+        "rad": 0.04815,
+        "pitch": -1.88563,
+        "splay": 0.12022,
+        "joint": [
+         {
+          "amp": 0.33653,
+          "phase": 0.65665,
+          "off": 0.021,
+          "turn": 0.07445
+         },
+         {
+          "amp": 0.1254,
+          "phase": 0.90862,
+          "off": 0.134,
+          "turn": -0.56384
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "origin": "graine"
+  },
+  {
+   "cell": [
+    3,
+    2
+   ],
+   "axes": [
+    0.65,
+    0.45
+   ],
+   "description": "Bipulsion ondulante de créature allongée à pattes multiples",
+   "fitness": 4.290524169864122,
+   "genome": {
+    "freq": 2.99006,
+    "spine": [
+     {
+      "len": 0.52145,
+      "rad": 0.13383,
+      "joint": [
+       {
+        "amp": 0.91837,
+        "phase": 0.91026,
+        "off": -0.22888,
+        "turn": 0.75064
+       },
+       {
+        "amp": 0.62587,
+        "phase": 0.2643,
+        "off": -0.27272,
+        "turn": -0.01208
+       }
+      ]
+     },
+     {
+      "len": 0.65143,
+      "rad": 0.16868,
+      "joint": [
+       {
+        "amp": 0,
+        "phase": 0.93682,
+        "off": 0.00738,
+        "turn": 0.64902
+       },
+       {
+        "amp": 0.55243,
+        "phase": 0.58461,
+        "off": -0.13394,
+        "turn": -0.55598
+       }
+      ]
+     }
+    ],
+    "limbs": [
+     {
+      "seg": 0,
+      "pos": 0.99247,
+      "azimuth": 1.01479,
+      "mirror": true,
+      "mirrorPhase": 0.01922,
+      "links": [
+       {
+        "len": 0.15382,
+        "rad": 0.06788,
+        "pitch": 0.33024,
+        "splay": 0.39229,
+        "joint": [
+         {
+          "amp": 0.00301,
+          "phase": 0.21239,
+          "off": 0.35983,
+          "turn": -0.17536
+         },
+         {
+          "amp": 0.29793,
+          "phase": 0.36284,
+          "off": -0.58748,
+          "turn": 0.23277
+         }
+        ]
+       },
+       {
+        "len": 0.26508,
+        "rad": 0.06456,
+        "pitch": -0.42025,
+        "splay": 0.05662,
+        "joint": [
+         {
+          "amp": 0.25045,
+          "phase": 0.79105,
+          "off": -0.22444,
+          "turn": 1.44674
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 1,
+      "pos": 0.04145,
+      "azimuth": 0.75008,
+      "mirror": true,
+      "mirrorPhase": 0.93418,
+      "links": [
+       {
+        "len": 0.19092,
+        "rad": 0.1,
+        "pitch": 0.1247,
+        "splay": 0.22937,
+        "joint": [
+         {
+          "amp": 0.54808,
+          "phase": 0.6911,
+          "off": 0.52826,
+          "turn": 0.65149
+         },
+         {
+          "amp": 0.42317,
+          "phase": 0.07544,
+          "off": 0.00317,
+          "turn": -0.35134
+         }
+        ]
+       },
+       {
+        "len": 0.25296,
+        "rad": 0.09402,
+        "pitch": 0.83626,
+        "splay": 0.82542,
+        "joint": [
+         {
+          "amp": 0.92869,
+          "phase": 0.52131,
+          "off": -0.63524,
+          "turn": -0.16371
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 1,
+      "pos": -0.50908,
+      "azimuth": 0.9606,
+      "mirror": true,
+      "mirrorPhase": 0.09203,
+      "links": [
+       {
+        "len": 0.49001,
+        "rad": 0.05355,
+        "pitch": 0.5235,
+        "splay": 0.39684,
+        "joint": [
+         {
+          "amp": 0.47997,
+          "phase": 0.9341,
+          "off": -0.42666,
+          "turn": -0.10952
+         },
+         {
+          "amp": 0.05358,
+          "phase": 0.16999,
+          "off": -0.25574,
+          "turn": -0.34785
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 0,
+      "pos": -1,
+      "azimuth": 0.53619,
+      "mirror": true,
+      "mirrorPhase": 0.07012,
+      "links": [
+       {
+        "len": 0.22635,
+        "rad": 0.06322,
+        "pitch": 0.50003,
+        "splay": 0.56869,
+        "joint": [
+         {
+          "amp": 0.1075,
+          "phase": 0.71561,
+          "off": 0.17306,
+          "turn": -0.23028
+         },
+         {
+          "amp": 0.28269,
+          "phase": 0.99785,
+          "off": 0.16651,
+          "turn": 0.13518
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "origin": "graine"
+  }
+ ],
+ "llm": {
+  "calls": 15,
+  "cached": 0,
+  "prompt_tokens": 54749,
+  "completion_tokens": 2380,
+  "seconds": 1160.77,
+  "by_task": {
+   "vision": 15
+  }
+ },
+ "seconds": 1168.8
+}

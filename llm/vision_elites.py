@@ -34,11 +34,36 @@ Réponds uniquement par un JSON :
 {{"creatures": [{{"image": 1, "axes": [<nombre>, ...], "description": "..."}}, ...]}}"""
 
 
+def _rank(v: list[float]) -> list[float]:
+    order = sorted(range(len(v)), key=lambda i: v[i])
+    r = [0.0] * len(v)
+    i = 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and v[order[j + 1]] == v[order[i]]:
+            j += 1
+        for k in range(i, j + 1):
+            r[order[k]] = (i + j) / 2
+        i = j + 1
+    return r
+
+
+def _spearman(x: list[float], y: list[float]) -> float | None:
+    if len(x) < 4:
+        return None
+    rx, ry = _rank(x), _rank(y)
+    mx, my = sum(rx) / len(rx), sum(ry) / len(ry)
+    num = sum((a - mx) * (b - my) for a, b in zip(rx, ry))
+    den = (sum((a - mx) ** 2 for a in rx) * sum((b - my) ** 2 for b in ry)) ** 0.5
+    return round(num / den, 3) if den else None
+
+
 class VisionElites:
     def __init__(self, llm: LLM, sim: Simulator, *, axes: list[tuple[str, str]], bins: int = 5, batch: int = 4,
                  seed: int = 1, log=print):
         self.llm, self.sim, self.axes, self.bins, self.batch = llm, sim, axes, bins, batch
         self.rng = random.Random(seed)
+        self._seed = seed
         self.log = log
         self.archive: dict[tuple, dict] = {}
         self.evaluations = 0
@@ -95,6 +120,45 @@ class VisionElites:
         self.history.append({"evaluations": self.evaluations, "filled": len(fit), "best": max(fit), "mean": sum(fit) / len(fit)})
         self.log(f"  {self.evaluations:>3} évaluées · {len(fit)}/{self.bins ** len(self.axes)} cases · record {max(fit):.2f} m/s")
 
+    # Contrôles d'honnêteté ------------------------------------------------------------
+
+    def audit(self, max_items: int = 8) -> dict:
+        """1) Stabilité : on refait noter les élites dans un autre ordre et on mesure l'écart.
+        2) Validité : corrélation (Spearman) entre chaque axe et des mesures physiques simples."""
+        elites = sorted(self.archive.values(), key=lambda e: -e["fitness"])[:max_items]
+        order = elites[:]
+        self.rng.shuffle(order)
+        again = []
+        for i in range(0, len(order), self.batch):
+            chunk = order[i:i + self.batch]
+            try:
+                labels = self.describe([e["genome"] for e in chunk])
+            except Exception as e:  # noqa: BLE001
+                self.log(f"  re-notation ratée : {str(e)[:80]}")
+                continue
+            again += [(e, lab) for e, lab in zip(chunk, labels)]
+        diffs = [[abs(e["axes"][k] - lab["axes"][k]) for (e, lab) in again] for k in range(len(self.axes))]
+        stability = {"items": len(again), "meanAbsDiff": [round(sum(d) / len(d), 3) if d else None for d in diffs],
+                     "sameCell": round(sum(self.cell(lab["axes"]) == tuple(e["cell"]) for e, lab in again) / len(again), 3) if again else None}
+
+        keys = ["meanHeight", "restHeight", "airborneFrac", "meanSpeed", "meanEffort", "fallenFrac"]
+        rows = []
+        for e in self.archive.values():
+            m = self.sim.rollout(e["genome"], seconds=8)["metrics"]
+            rows.append((e["axes"], {k: m.get(k) for k in keys}, self.sim.check(e["genome"])))
+        corr = {}
+        for k_axis, (a, b) in enumerate(self.axes):
+            name = f"{a} ↔ {b}"
+            corr[name] = {}
+            for key in keys + ["parts", "mass"]:
+                xs, ys = [], []
+                for axes, m, chk in rows:
+                    v = chk.get(key) if key in ("parts", "mass") else m.get(key)
+                    if v is not None:
+                        xs.append(axes[k_axis]); ys.append(v)
+                corr[name][key] = _spearman(xs, ys)
+        return {"stability": stability, "spearman": corr, "n": len(rows)}
+
     def run(self, seeds: list[dict], generations: int = 10) -> dict:
         started = time.time()
         self.log("· graines")
@@ -112,8 +176,13 @@ class VisionElites:
                 except SimError:
                     pass
             self.add(children, "mutation")
+        self.log("· contrôles : re-notation et corrélations physiques")
+        audit = self.audit()
         cells = sorted(self.archive.values(), key=lambda e: e["cell"])
-        return {"axes": [list(a) for a in self.axes], "bins": self.bins, "model": self.llm.model, "evaluations": self.evaluations,
+        return {"settings": {"seed": self._seed, "bins": self.bins, "batch": self.batch, "generations": generations, "seeds": len(seeds),
+                             "film": {"seconds": 4, "frames": 6}, "fitness": "score de course du cœur (evaluate, 10 s)"},
+                "audit": audit,
+                "axes": [list(a) for a in self.axes], "bins": self.bins, "model": self.llm.model, "evaluations": self.evaluations,
                 "history": self.history, "cells": [{**c, "genome": round_genome(c["genome"])} for c in cells],
                 "llm": self.llm.stats.as_dict(), "seconds": round(time.time() - started, 1)}
 
@@ -153,5 +222,21 @@ def save_vision(result: dict, sim: Simulator, out_dir: Path | None = None) -> Pa
              "![élites](mosaic.png)", "", "| case | vitesse (m/s) | description du modèle |", "|---|---|---|"]
     for e in sorted(result["cells"], key=lambda e: -e["fitness"]):
         lines.append(f"| {tuple(e['cell'])} | {e['fitness']:.2f} | {e['description']} |")
+    au = result.get("audit")
+    if au:
+        st = au["stability"]
+        same = "—" if st["sameCell"] is None else f"{100 * st['sameCell']:.0f} %"
+        diffs = ", ".join("—" if d is None else f"{d:.2f}" for d in st["meanAbsDiff"])
+        lines += ["", "## Contrôles", "",
+                  f"Re-notation de {st['items']} élites dans un autre ordre : écart moyen par axe {diffs} "
+                  f"(échelle 0-1), même case dans {same} des cas.", "",
+                  f"Corrélation de Spearman entre chaque axe et des mesures physiques ({au['n']} élites) :", ""]
+        keys = list(next(iter(au["spearman"].values())).keys())
+        lines += ["| axe | " + " | ".join(keys) + " |", "|---|" + "---|" * len(keys)]
+        for axis, row in au["spearman"].items():
+            lines.append(f"| {axis} | " + " | ".join("—" if row[k] is None else f"{row[k]:+.2f}" for k in keys) + " |")
+    st = result.get("settings", {})
+    lines += ["", f"Réglages : graine {st.get('seed')}, {st.get('seeds')} graines de départ, {st.get('generations')} générations "
+              f"de {st.get('batch')} enfants, grille {result['bins']}×{result['bins']}."]
     (out_dir / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return out_dir

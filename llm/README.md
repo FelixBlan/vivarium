@@ -161,6 +161,28 @@ ballons sont lancés sur la créature), 2 encore trop dures (« Course rapide »
 guidé »), qui orientent la suite. Voir `llm/out/curriculum/archive.json` (réglages, code de chaque tâche,
 scores et seuils). Les quatre créatures dessinées par Gemini sont dans `llm/out/creatures/`.
 
+MAP-Elites jugé par la vision de Gemini (`gemini-3.5-flash`), axes « rampe au sol ↔ galope en
+bondissant » et « trapu et bas ↔ élancé et haut », grille 5×5 : 10 créatures de départ (8 de
+l'archive du cœur, Scarabattant et Arachnida-Veloce), puis 10 générations de 4 mutations, soit 40
+créatures notées en 15 appels au modèle (images de 4 s, vues de côté et de dessus).
+
+- **Couverture : 7 cases sur 25.** Gemini décrit des locomotions distinctes et plausibles (« avance à
+  plat ventre par poussées courtes », « déplacement quadrupède bas avec flexions dorsales », « roulade
+  chaotique au sol »), mais aucune créature n'a été jugée « élancée et haute » ni « galopante » :
+  avec ce budget, les mutations restent proches des graines.
+- **Stabilité : faible à l'échelle d'une case.** Quand on refait noter les 7 élites dans un autre
+  ordre, les notes bougent en moyenne de 0,20 (axe 1) et 0,10 (axe 2) sur 1, et aucune ne retombe
+  exactement dans la même case. Une grille de 5 cases par axe est trop fine pour ce juge ; 3 cases
+  ou une moyenne de plusieurs notations seraient plus fiables.
+- **Validité : encourageante mais sur 7 points seulement.** L'axe 2 suit bien la hauteur réelle au
+  repos (Spearman +0,89) et l'axe 1 la hauteur moyenne et la vitesse (+0,73, +0,60) : le modèle
+  regarde bien la posture et l'allure, pas n'importe quoi. Avec si peu d'élites, ces chiffres sont
+  indicatifs.
+
+Données : `llm/out/vision-elites/` (`archive.json` avec réglages, notes, descriptions et contrôles ;
+`mosaic.png`). Commande : `python -m llm vision --seeds 8 --generations 10 --creature
+llm/out/creatures/llm-scarabattant-1.json --creature llm/out/creatures/llm-arachnida-veloce-2.json` (graine 1).
+
 ## API pour l'arène web
 
 ```bash
