@@ -4,6 +4,9 @@
 export interface Series { name: string; color: string; data: [number, number][]; fill?: boolean; dash?: number[]; width?: number; points?: boolean }
 type Format = (v: number) => string;
 
+// Axe horizontal : pas de décimales inutiles (« 2 », pas « 2.00 »).
+const formatX: Format = v => (Math.abs(v) >= 100 ? formatNumber(v) : String(+v.toFixed(1)));
+
 const FONT = '11px "Segoe UI", system-ui, -apple-system, sans-serif';
 export const PALETTE = { grid: 'rgba(34,38,42,0.09)', axis: 'rgba(34,38,42,0.6)', text: '#55595d', ink: '#22262a', blue: '31,95,168', orange: '200,68,26' };
 
@@ -83,7 +86,7 @@ export class LineChart {
       ctx.fillText(this.format(t), pad.l - 6, Y(t));
     }
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    for (const t of niceTicks(x0, x1, 5)) ctx.fillText(this.format(t), X(t), h - pad.b + 6);
+    for (const t of niceTicks(x0, x1, 5)) ctx.fillText(formatX(t), X(t), h - pad.b + 6);
     if (this.yLabel) { ctx.save(); ctx.translate(10, pad.t + (h - pad.t - pad.b) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText(this.yLabel, 0, 0); ctx.restore(); }
 
     for (const s of this.series) {
@@ -124,7 +127,7 @@ export class LineChart {
       const x = x0 + (this.hover - pad.l) / (w - pad.l - pad.r) * (x1 - x0);
       ctx.strokeStyle = 'rgba(34,38,42,0.3)';
       ctx.beginPath(); ctx.moveTo(this.hover, pad.t); ctx.lineTo(this.hover, h - pad.b); ctx.stroke();
-      const lines: (string | [string, string])[] = [`${this.xLabel} ${this.format(x)}`];
+      const lines: (string | [string, string])[] = [`${this.xLabel} ${formatX(x)}`];
       for (const s of this.series) {
         if (!s.data.length || !s.name) continue;
         let best = s.data[0];
@@ -197,13 +200,14 @@ export class GridMap {
   draw(labels: { x?: string; y?: string } = {}): void {
     const { ctx } = setupCanvas(this.canvas);
     const { size, ox, oy } = this.layout();
-    let max = 0, min = Infinity;
-    for (const c of this.cells.values()) { max = Math.max(max, c.fitness); min = Math.min(min, c.fitness); }
+    // Échelle à partir de 0 m/s et d'au moins 1 m/s : au début d'une évolution, tout est encore « lent ».
+    let max = 1;
+    for (const c of this.cells.values()) max = Math.max(max, c.fitness);
     const now = performance.now();
     for (let y = 0; y < this.ny; y++) for (let x = 0; x < this.nx; x++) {
       const id = y * this.nx + x, c = this.cells.get(id);
       const px = ox + x * size, py = oy + (this.ny - 1 - y) * size;
-      ctx.fillStyle = c ? heatColor((c.fitness - min) / ((max - min) || 1)) : 'rgba(34,38,42,0.05)';
+      ctx.fillStyle = c ? heatColor(c.fitness / max) : 'rgba(34,38,42,0.05)';
       ctx.beginPath(); ctx.rect(px + 0.5, py + 0.5, size - 1, size - 1); ctx.fill();
       const f = this.flash.get(id);
       if (f && now - f < 900) {
@@ -223,10 +227,10 @@ export class GridMap {
 export function drawMatrix(canvas: HTMLCanvasElement, names: string[], wins: (number | null)[][], onHover?: (ij: [number, number] | null, e: MouseEvent) => void): void {
   const { ctx, w, h } = setupCanvas(canvas);
   const n = names.length, pad = 86;
-  const size = Math.min((w - pad - 6) / n, (h - pad - 6) / n);
+  const size = Math.min((w - pad - 36) / n, (h - pad - 6) / n); // à droite, place pour les noms inclinés
   ctx.font = FONT;
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-    const v = wins[i]![j] ?? null;
+    const v = i === j ? null : wins[i]![j] ?? null;
     ctx.fillStyle = v == null ? 'rgba(34,38,42,0.04)' : v >= 0.5 ? `rgba(${PALETTE.blue},${0.08 + (v - 0.5) * 1.6})` : `rgba(${PALETTE.orange},${0.08 + (0.5 - v) * 1.6})`;
     ctx.beginPath(); ctx.rect(pad + j * size + 0.5, pad + i * size + 0.5, size - 1, size - 1); ctx.fill();
     if (size > 26 && v != null) {

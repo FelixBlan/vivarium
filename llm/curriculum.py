@@ -79,7 +79,7 @@ class Curriculum:
                 errors.append(f"`{what}` ne compile pas ou plante : {e}")
         try:
             self.sim.call("score", code=v["score"], metrics=[{"seconds": 8, "distanceX": 1, "distanceZ": 0, "distance": 1, "meanSpeed": 0.1,
-                                                              "maxHeight": 0.5, "meanHeight": 0.3, "fallenFrac": 0, "airborneFrac": 0,
+                                                              "maxHeight": 0.5, "restHeight": 0.4, "jumpHeight": 0.1, "meanHeight": 0.3, "fallenFrac": 0, "airborneFrac": 0,
                                                               "meanEffort": 0.3, "totalTurn": 0, "broken": False, "ballsThrown": 0,
                                                               "minBallDistance": None, "closeBallFrac": 0, "targetsReached": 0,
                                                               "finalTargetDistance": None, "mass": 50, "parts": 8}])
@@ -171,7 +171,9 @@ class Curriculum:
         for t in self.archive:
             if t["score"] == float("-inf"):
                 t["score"] = None
-        return {"creature": self.creature_name, "model": self.llm.model, "archive": self.archive,
+        return {"settings": {"tasks_requested": self.tasks, "evaluations": self.evaluations, "seconds": self.seconds, "seed": self.seed,
+                             "judge_model": self.judge.model},
+                "creature": self.creature_name, "model": self.llm.model, "archive": self.archive,
                 "learned": sum(t["success"] for t in self.archive), "llm": self.llm.stats.as_dict(),
                 "seconds": round(time.time() - started, 1)}
 

@@ -1,13 +1,14 @@
 # `llm/` : des modèles de langage dans la boucle de l'évolution
 
-Cette couche met des LLM au cœur du projet, à quatre endroits :
+Cette couche met des LLM au cœur du projet, à cinq endroits :
 
 | Module | Ce que fait le LLM | Idée de recherche |
 |---|---|---|
 | `designer.py` | Transforme une phrase (« un scarabée trapu qui pousse fort ») en créature valide et jouable | génération structurée + auto-réparation |
 | `eureka.py` | Écrit des fonctions de récompense en JavaScript, les voit échouer, les corrige | Eureka (Ma et al., 2023) : *reward design* par LLM avec *reward reflection* |
 | `llm_evolution.py` | Sert d'opérateur de mutation : lit les meilleures créatures et en propose une meilleure | ELM (Lehman et al., 2022), OPRO (Yang et al., 2023) |
-| `commentator.py` | Commente les combats et les courses, dans la peau d'un personnage | génération ancrée sur des faits mesurés |
+| `curriculum.py` | Invente lui-même les tâches suivantes (en code : environnement, récompense, critère de réussite) | OMNI-EPIC (Faldor et al., 2024) : apprentissage ouvert |
+| `vision_elites.py` | Regarde les créatures bouger et les classe sur des axes en langage naturel (« rampe ↔ galope ») | QDAIF / QDHF : qualité-diversité guidée par un modèle |
 
 Tout est en Python standard (aucun `pip install`), et parle au moteur physique de `src/core`
 par un petit pont Node (`bridge/sim.mjs`). Le fournisseur LLM est interchangeable.
@@ -17,18 +18,22 @@ flowchart LR
   P[Phrase] --> D[designer] --> C[(créature JSON)]
   C --> E[eureka] --> R[(récompense + créature entraînée)]
   A[(archive MAP-Elites)] --> V[llm_evolution] --> C
-  C --> M[match] --> K[commentator] --> S[(répliques horodatées)]
+  C --> U[curriculum] --> T[(arbre de compétences)]
+  C --> W[vision_elites] --> G[(grille d'espèces jugée à l'œil)]
   subgraph Node
     B[bridge/sim.mjs] --- core[src/core]
   end
-  D & E & V & M -. requêtes JSON .-> B
+  D & E & V & U & W -. requêtes JSON .-> B
 ```
 
 ## Installation
 
-1. Node 22 ou plus récent (déjà requis par le projet) et Python 3.10 ou plus récent.
+1. Python : sous Windows, installe-le depuis [python.org](https://www.python.org/downloads/) en cochant
+   « Add python.exe to PATH » (la commande `python` du Microsoft Store n'est qu'un raccourci vide).
+   Node 22 ou plus récent (déjà requis par le projet) et Python 3.10 ou plus récent.
 2. Une clé d'API pour un modèle. La plus simple : une clé gratuite
-   [Google AI Studio](https://aistudio.google.com/apikey) (Gemini, compatible OpenAI).
+   [Google AI Studio](https://aistudio.google.com/apikey) (Gemini, compatible OpenAI). Modèle par défaut `gemini-3.5-flash`, avec bascule automatique
+   sur des modèles de secours si Google est saturé.
 3. `cp llm/.env.example llm/.env` puis remplir `LLM_API_KEY`. Le fichier `.env` n'est jamais commité.
 
 ```bash
@@ -97,24 +102,69 @@ génération, le LLM lit les cinq meilleures (plan + score) et propose une nouve
 son raisonnement. La même boucle tourne avec les mutations aléatoires du cœur et le même budget :
 `llm/out/llm-evolution.json` contient les deux courbes de record, pour une comparaison honnête.
 
-## 4. Commentateur
+## 4. Curriculum ouvert (OMNI-EPIC)
 
 ```bash
-python -m llm comment a.json b.json --seed 3 --style sport   # ou docu, science
-python -m llm comment a.json b.json --mode run               # course
+python -m llm curriculum --creature llm/out/creatures/xxx.json --tasks 6
 ```
 
-Un détecteur à règles extrait les moments forts du match (premier contact, créature au bord
-du ring, chute, changement de tête, ring qui rétrécit, fin). Le LLM ne reçoit que ces **faits
-mesurés** : il habille, il n'invente pas l'issue. Sans réseau, des phrases types prennent le relais.
+Le LLM lit l'archive des tâches déjà apprises ou ratées et invente la suivante, **en code** :
+un scénario d'environnement (`scenario(s, api)` : lancer des ballons, bousculer, déplacer la
+cible), une récompense, un score de réussite et un seuil. Un second appel joue le « modèle
+d'intérêt » et rejette les simples variations. La créature repart du comportement appris sur la
+tâche parente ; en cas d'échec, une passe de réflexion façon Eureka réécrit la récompense.
+Le rapport (`llm/out/curriculum/`) dessine l'arbre des compétences.
 
-Le moteur est déterministe : l'arène web peut rejouer exactement le même match (mêmes créatures,
-même graine) et afficher chaque réplique à son horodatage.
+## 5. MAP-Elites jugé par un modèle de vision
+
+```bash
+python -m llm vision --axis "rampe au sol:galope en bondissant" --axis "trapu et bas:élancé et haut"
+```
+
+Chaque créature est filmée (planche PNG : vue de côté et de dessus sur 4 s, rendue en Python pur),
+puis le modèle de vision la place sur chaque axe décrit en langage naturel. L'archive garde la
+plus rapide de chaque case : une faune variée selon des critères qu'aucune formule ne capture
+simplement. Sortie : `llm/out/vision-elites/` (grille en image + descriptions du modèle).
+
+## Premiers résultats (Gemini 3.5 Flash)
+
+Eureka « sauter le plus haut possible, comme une puce », sur Scarabattant, refait avec une mesure
+corrigée : le gain de hauteur est compté **après 1 s de mise en place** (avant, la créature tombe de
+sa hauteur d'apparition, ce qui faussait la hauteur maximale), la référence est une **récompense de
+saut écrite à la main** (`llm/baselines/saut_recompense.js`), les récompenses sont choisies par un
+**juge humain fixe** (`llm/baselines/saut_juge.js` : gain de hauteur × part du temps debout), et la
+comparaison finale réentraîne chaque récompense avec **3 graines d'optimisation**.
+
+| Moyenne ± écart-type sur 3 graines | Récompense humaine | Récompense du LLM |
+|---|---|---|
+| Gain de hauteur (m), le juge humain | 0,151 ± 0,089 | 0,147 ± 0,077 |
+| Part du temps en l'air | 2,1 % | 5,4 % |
+| Part du temps sur le dos | 0 % | 0 % |
+
+**Résultat : pas de différence mesurable.** Pendant la recherche (graine 1), la réflexion faisait
+passer le meilleur score de 0,099 à 0,249 m contre 0,064 m pour la récompense humaine ; sur d'autres
+graines, cet avantage disparaît. La boucle a donc surtout choisi la récompense qui avait de la chance
+sur la graine de sélection : il faudra sélectionner sur plusieurs graines et donner plus de budget
+d'optimisation. Le juge écrit par le LLM (rapporté, non utilisé pour choisir) note les deux à
+égalité lui aussi. La version précédente de cette expérience (« 1,112 contre 0,552 ») mesurait le
+temps passé en l'air, pas la hauteur, et est remplacée par celle-ci.
+
+Données : `llm/out/eureka/sauter-le-plus-haut-possible-comme-une-p/report.json` (récompenses
+candidates, scores des deux juges, mesures par graine, modèle `gemini-3.5-flash`, budget). Commande :
+`python -m llm eureka "sauter le plus haut possible, comme une puce" --creature llm/out/creatures/llm-scarabattant-1.json
+--iterations 3 --samples 3 --evaluations 150 --baseline llm/baselines/saut_recompense.js --judge llm/baselines/saut_juge.js`
+(8 s par épisode, graine de recherche 1, comparaison sur les graines 1, 2, 3).
+
+Curriculum ouvert sur Scarabattant (créature dessinée par Gemini) : Gemini a inventé 4 tâches,
+2 apprises (« Marche avant fondamentale », puis « Marche avec obstacles balistiques », où des
+ballons sont lancés sur la créature), 2 encore trop dures (« Course rapide », « Premier virage
+guidé »), qui orientent la suite. Voir `llm/out/curriculum/archive.json` (réglages, code de chaque tâche,
+scores et seuils). Les quatre créatures dessinées par Gemini sont dans `llm/out/creatures/`.
 
 ## API pour l'arène web
 
 ```bash
-python -m llm serve            # http://127.0.0.1:8765, CORS ouvert
+python -m llm serve            # http://127.0.0.1:8765, CORS limité à localhost
 ```
 
 | Route | Corps | Réponse |
@@ -122,13 +172,8 @@ python -m llm serve            # http://127.0.0.1:8765, CORS ouvert
 | `GET /api/health` | | fournisseur, modèle, compteurs |
 | `GET /api/creatures` | | créatures dessinées par le LLM |
 | `POST /api/design` | `{prompt, tune?}` | créature (format `data/creatures`) |
-| `POST /api/commentary` | `{creatures: [c, c], mode?, seed?, seconds?, style?}` | `{lines: [{t, text, kind}], events, winner}` |
-| `POST /api/live` | `{frames, creatures, mode?, style?, said?}` | `{line}` : une réplique sur les dernières images |
 | `POST /api/eureka` | `{objective, creature?, mode?, iterations?, samples?, evaluations?}` | `{job}` |
 | `GET /api/jobs/<id>` | | `{status, log, result}` |
-
-Une image (`frames[i]`) a la forme renvoyée par le pont :
-`{t, ring, gap, agents: [{x, y, z, speed, upright, effort, progress, margin}]}`.
 
 ## Tests
 
@@ -138,13 +183,13 @@ python -m unittest discover -s llm/tests -t .
 
 Ils tournent hors ligne avec le fournisseur `mock` et le vrai moteur : auto-réparation du JSON,
 bornes du plan de corps, bac à sable des récompenses (accès interdits, boucle infinie, `NaN`),
-boucle Eureka complète, détection des moments d'un match.
+boucle Eureka complète.
 
 ## Fichiers
 
 ```
 llm/
-  bridge/sim.mjs     pont Node : check, evaluate, rollout, optimize, match, score, mutate
+  bridge/sim.mjs     pont Node : check, evaluate, rollout, optimize, match, film, score, mutate
   config.py          réglages (.env), préréglages des fournisseurs
   providers.py       clients OpenAI-compatible, Ollama ; reprises, cache, comptage des jetons
   mock.py            fournisseur factice déterministe
@@ -154,7 +199,9 @@ llm/
   designer.py        texte -> créature
   eureka.py          récompenses écrites par LLM, réflexion
   llm_evolution.py   LLM comme opérateur de mutation
-  commentator.py     moments forts + répliques
+  curriculum.py      curriculum ouvert (OMNI-EPIC)
+  vision_elites.py   MAP-Elites à axes notés par un modèle de vision
+  render.py          rendu PNG sans dépendance
   server.py          API HTTP
   cli.py             ligne de commande (python -m llm ...)
 ```

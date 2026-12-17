@@ -8,4 +8,4 @@ __pycache__/
 *.log
 llm/.env
 .env
-llm/out/
+llm/out/scratch/

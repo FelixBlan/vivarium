@@ -1,6 +1,6 @@
 // Application : trois pages (Arène, Évolution, Laboratoire) branchées sur le cœur.
 
-import { loadCore, loadIndex, loadCreature, loadEvolution, loadTraining, loadLeague, status } from './core.ts';
+import { loadCore, loadIndex, loadCreature, loadEvolution, loadTraining, loadLeague, loadUniversal, status } from './core.ts';
 import * as mock from './mock-core.ts';
 import { SceneView } from './scene.ts';
 import { LineChart, GridMap, drawMatrix, drawNetwork, drawBars, formatNumber } from './charts.ts';
@@ -8,10 +8,9 @@ import { hashHue, normalize, sub } from './math.ts';
 import type { Core } from './core.ts';
 import type { CameraMode } from './scene.ts';
 import type { WorkerIn, WorkerOut, EvoEvent } from './evo-worker.ts';
-import { Commentator } from './commentary.ts';
 import { initStudio, refreshCreatureSelect } from './studio.ts';
 import type { DesignedCreature } from './llm.ts';
-import type { ArenaLike, CreatureJson, Genome, Grid, HistoryPoint, IndexEntry, IndexFile, LeagueFile, Mode } from './types.ts';
+import type { ArenaLike, CreatureJson, Genome, Grid, HistoryPoint, IndexEntry, IndexFile, LeagueFile, Mode, UniversalFile } from './types.ts';
 
 type Tool = 'aim' | 'push' | 'ball';
 type Tab = 'arena' | 'studio' | 'evo' | 'lab';
@@ -27,7 +26,7 @@ const SUMO_HUES = [196, 18];
 
 const MODE_HELP: Record<Mode, string> = {
   run: 'Les créatures courent tout droit. Sélectionnez-en plusieurs (Maj + clic) pour une course.',
-  chase: 'La créature poursuit la cible verte. Cliquez sur le sol pour la déplacer.',
+  chase: 'La créature poursuit la cible rouge. Cliquez sur le sol pour la déplacer.',
   sumo: 'Deux créatures, un ring : la première qui en sort a perdu. Choisissez les deux combattants.',
 };
 
@@ -38,7 +37,7 @@ interface AppState {
   arena: ArenaLike | null; view: SceneView; acc: number; record: number;
   speedHistory: [number, number][]; bannerShown: boolean; tab: Tab;
   entriesLive: IndexEntry[]; startX: number[]; buildToken: number; sparkChart: LineChart | null;
-  seed: number; commentator: Commentator; jsons: CreatureJson[]; replayable: boolean;
+  seed: number; universal: UniversalFile | null;
 }
 
 // `core`, `index` et `view` sont remplis par main() avant toute utilisation.
@@ -49,7 +48,7 @@ const app: AppState = {
   arena: null, view: undefined!, acc: 0, record: 0,
   speedHistory: [], bannerShown: false, tab: 'arena',
   entriesLive: [], startX: [], buildToken: 0, sparkChart: null,
-  seed: 1, commentator: undefined!, jsons: [], replayable: false,
+  seed: 1, universal: null,
 };
 
 // ===================================================================== démarrage
@@ -61,7 +60,7 @@ async function main() {
     return;
   }
   app.view.onCameraMode = (m: CameraMode) => setActive('#cam-switch', 'cam', m);
-  [app.core, app.index] = await Promise.all([loadCore(), loadIndex()]);
+  [app.core, app.index, app.universal] = await Promise.all([loadCore(), loadIndex(), loadUniversal()]);
   app.entries = app.index.creatures;
   setChip('#chip-core', app.core.real ? 'moteur réel' : 'moteur de démo', app.core.real ? 'ok' : 'demo');
   setChip('#chip-data', status.data === 'real' ? `${app.entries.length} créatures entraînées` : 'données de démo', status.data === 'real' ? 'ok' : 'demo');
@@ -71,7 +70,6 @@ async function main() {
   const elo = [...app.entries].filter(e => e.elo != null).sort((a, b) => b.elo! - a.elo!);
   app.fighters = [elo[0] ?? best[0]!, elo[1] ?? best[1] ?? best[0]!];
 
-  app.commentator = new Commentator($('#subtitles'));
   bindUi();
   renderRoster();
   await setMode('run');
@@ -107,15 +105,14 @@ function bindUi(): void {
   $('#btn-photo').addEventListener('click', takePhoto);
   $('#btn-gp').addEventListener('click', grandPrix);
   $('#banner-btn').addEventListener('click', () => { app.seed++; void buildArena(); });
-  $<HTMLInputElement>('#comment-on').addEventListener('change', e => { app.commentator.enabled = (e.target as HTMLInputElement).checked; prepareCommentary(); });
-  $<HTMLSelectElement>('#comment-style').addEventListener('change', e => { app.commentator.style = (e.target as HTMLSelectElement).value; prepareCommentary(); });
   $('#speed').addEventListener('input', e => {
     app.speed = 2 ** Number((e.target as HTMLInputElement).value);
     $('#speed-val').textContent = app.speed < 1 ? `×1/${1 / app.speed}` : `×${app.speed}`;
   });
   $('#roster-search').addEventListener('input', renderRoster);
+  $('#universal-brain').addEventListener('change', () => void buildArena());
   window.addEventListener('keydown', e => {
-    if ((e.target as HTMLElement).matches('input, select')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).matches('input:not([type=checkbox], [type=range]), select, textarea')) return;
     if (e.code === 'Space') { e.preventDefault(); togglePause(); }
     else if (e.key === 'r' || e.key === 'R') resetArena();
     else if (e.key === 'b' || e.key === 'B') throwBallAtFocus();
@@ -150,7 +147,8 @@ function grandPrix(): void {
 // Photo : le canevas est lu juste après un rendu, dans la même tâche.
 function takePhoto(): void {
   if (!app.arena) return;
-  app.view.draw(0, { ring: app.mode === 'sumo' ? app.arena.ringRadius : 0, targetMarker: app.mode === 'chase' ? app.arena.target : null, lane: app.mode === 'run' });
+  const mode = app.view.mode;
+  app.view.draw(0, { ring: mode === 'sumo' ? app.arena.ringRadius : 0, targetMarker: mode === 'chase' ? app.arena.target : null, lane: mode === 'run' });
   app.view.canvas.toBlob(blob => {
     if (!blob) return;
     const a = document.createElement('a');
@@ -182,7 +180,9 @@ function ensureEntry(c: CreatureJson & { id?: string; name?: string }): IndexEnt
 }
 
 function addDesigned(c: DesignedCreature, spawn: boolean): void {
-  const entry = ensureEntry(c);
+  // Même nom, même identifiant : la nouvelle version remplace l'ancienne.
+  const entry = Object.assign(ensureEntry(c), entryFromDesign(c));
+  renderRoster();
   if (spawn) { spawnCreature(entry.creature!, 'run'); toast(`${entry.name} entre dans l'arène`); }
 }
 
@@ -214,6 +214,7 @@ async function setMode(mode: Mode): Promise<void> {
   $('#hud-mode').textContent = { run: 'Course', chase: 'Poursuite', sumo: 'Sumo' }[mode];
   $('#versus').classList.toggle('hidden', mode !== 'sumo');
   $('#auto-target').parentElement!.classList.toggle('hidden', mode !== 'chase');
+  $('#universal').classList.toggle('hidden', mode !== 'chase' || !app.universal || !app.core.real);
   app.slot = 0;
   renderSlots();
   renderRoster();
@@ -226,6 +227,19 @@ function currentEntries(): (IndexEntry | null)[] {
   return app.racers;
 }
 
+// Cerveau universel : un seul réseau pour tous les corps, à comparer au réseau propre de la créature.
+function useUniversal(entry: IndexEntry | undefined): boolean {
+  return app.mode === 'chase' && app.core.real && !!app.universal && !entry?.genome?.mock && $<HTMLInputElement>('#universal-brain').checked;
+}
+
+function renderUniversalNote(entry: IndexEntry | undefined): void {
+  const known = app.universal?.known.find(k => k.id === entry?.id);
+  const ms = (v: number): string => v.toFixed(2).replace('.', ',');
+  $('#universal-note').textContent = known
+    ? `Un seul réseau pour les ${app.universal!.known.length} créatures entraînées. Ici : ${ms(known.universalSpeed)} m/s, contre ${ms(known.expertSpeed)} avec son propre réseau.`
+    : "Corps absent de l'entraînement : ce cerveau s'y débrouille en général moins bien que la démarche évoluée, et chute souvent.";
+}
+
 function renderSlots(): void {
   const box = $('#slots');
   if (app.mode !== 'sumo') { box.innerHTML = ''; return; }
@@ -235,6 +249,9 @@ function renderSlots(): void {
     </div>`).join('');
   box.querySelectorAll<HTMLElement>('.slot').forEach(s => s.addEventListener('click', () => { app.slot = Number(s.dataset.slot); renderSlots(); }));
 }
+
+// Les créatures issues d'une récompense n'ont pas de fiche : on n'affiche alors rien.
+const bodyFacts = (e: IndexEntry): string[] => e.parts ? [`${e.limbs} patte${e.limbs > 1 ? 's' : ''}`, `${e.parts} pièces`, `${e.mass} kg`] : [];
 
 function renderRoster(): void {
   const q = $<HTMLInputElement>('#roster-search').value.trim().toLowerCase();
@@ -249,7 +266,7 @@ function renderRoster(): void {
       <span class="name">${esc(e.name)}</span>
       <span class="speed">${speed != null ? speed.toFixed(2) + ' m/s' : ''}</span>
       <span class="tags">
-        <span class="tag">${e.limbs} patte${e.limbs > 1 ? 's' : ''}</span><span class="tag">${e.parts} pièces</span><span class="tag">${e.mass} kg</span>
+        ${bodyFacts(e).map(t => `<span class="tag">${t}</span>`).join('')}
         ${e.source === 'llm' ? '<span class="tag llm">fabriquée par le modèle</span>' : ''}
         ${e.chaseSpeed != null ? '<span class="tag rl">apprentissage</span>' : ''}
         ${e.elo != null ? `<span class="tag">Elo ${Math.round(e.elo)}</span>` : ''}
@@ -290,6 +307,9 @@ async function buildArena(): Promise<void> {
   if (token !== app.buildToken) return;
   // Génomes de démonstration : toujours la doublure, même si le vrai moteur est là.
   const ArenaClass = jsons.some(j => j.genome?.mock) ? mock.Arena : app.core.Arena;
+  const universal = useUniversal(entries[0]);
+  if (universal) jsons = jsons.map(j => ({ ...j, policies: { chase: app.universal!.policy } }));
+  if (app.mode === 'chase') renderUniversalNote(entries[0]);
   try {
     app.arena = new ArenaClass({ mode: app.mode, creatures: jsons, seed: app.seed });
   } catch (err) {
@@ -298,8 +318,7 @@ async function buildArena(): Promise<void> {
     return;
   }
   app.entriesLive = entries;
-  app.jsons = jsons;
-  app.replayable = ArenaClass === app.core.Arena && app.core.real;
+  if (app.mode === 'chase') $('#hud-mode').textContent = universal ? 'Poursuite, cerveau universel' : 'Poursuite';
   app.view.mode = app.mode;
   app.view.followAll = app.mode === 'sumo' || (app.mode === 'run' && entries.length > 2 && app.view.followAll);
   app.view.focusAgent = 0;
@@ -319,11 +338,6 @@ async function buildArena(): Promise<void> {
   $('#vs-a').textContent = entries[0]?.name ?? '—';
   $('#vs-b').textContent = entries[1]?.name ?? '—';
   updateLivePanel(true);
-  prepareCommentary();
-}
-
-function prepareCommentary(): void {
-  if (app.jsons.length) void app.commentator.prepare(app.jsons, app.mode, app.seed, app.replayable);
 }
 
 function resetArena(): void {
@@ -333,8 +347,7 @@ function resetArena(): void {
   app.speedHistory = [];
   app.bannerShown = false;
   $('#banner').classList.add('hidden');
-  if (app.mode === 'chase') app.arena.setTarget(4, 2);
-  prepareCommentary();
+  if (app.view.mode === 'chase') app.arena.setTarget(4, 2);
 }
 
 function onArenaClick(e: PointerEvent, view: SceneView): void {
@@ -346,10 +359,10 @@ function onArenaClick(e: PointerEvent, view: SceneView): void {
     if (!hit) return;
     const dir = normalize([hit.point[0] - view.renderer.eye[0], 0, hit.point[2] - view.renderer.eye[2]]);
     arena.push(hit.agent, [dir[0] * 3, 2.2, dir[2] * 3]);
-    toast(`${app.entriesLive[hit.agent]?.name ?? 'Créature'} bousculée`);
+    toast(`Vous bousculez ${app.entriesLive[hit.agent]?.name ?? 'la créature'}`);
     return;
   }
-  if (app.mode === 'chase' && !hit) {
+  if (view.mode === 'chase' && !hit) {
     const p = view.groundPoint(e.clientX, e.clientY);
     if (p) { arena.setTarget(p[0], p[2]); $<HTMLInputElement>('#auto-target').checked = false; }
     return;
@@ -383,7 +396,7 @@ function throwBallAtFocus(): void {
 
 // Cible automatique : quand la créature l'atteint, la cible saute ailleurs.
 function autoTarget(arena: ArenaLike): void {
-  if (app.mode !== 'chase' || !$<HTMLInputElement>('#auto-target').checked) return;
+  if (app.view.mode !== 'chase' || !$<HTMLInputElement>('#auto-target').checked) return;
   const a = arena.agents[0];
   if (!a) return;
   const c = a.com(), t = arena.target;
@@ -396,6 +409,7 @@ function autoTarget(arena: ArenaLike): void {
 // ===================================================================== boucle
 let last = performance.now(), fpsCount = 0, fpsTime = 0, panelTimer = 0;
 function frame(now: number): void {
+  requestAnimationFrame(frame); // en premier : une erreur ponctuelle n'arrête pas la boucle
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   fpsCount++; fpsTime += dt;
@@ -410,16 +424,16 @@ function frame(now: number): void {
         arena.step();
         app.view.afterStep();
         autoTarget(arena);
-        app.commentator.update(arena, app.mode);
         app.acc -= STEP; n++;
       }
       if (n === 12) app.acc = 0;
     }
+    const mode = app.view.mode; // celui de l'arène affichée : app.mode change avant la fin du chargement
     const extra = {
-      ring: app.mode === 'sumo' ? arena.ringRadius : 0,
-      targetMarker: app.mode === 'chase' ? arena.target : null,
-      finish: app.mode === 'run' && app.record > 1 ? app.record : 0,
-      lane: app.mode === 'run',
+      ring: mode === 'sumo' ? arena.ringRadius : 0,
+      targetMarker: mode === 'chase' ? arena.target : null,
+      finish: mode === 'run' && app.record > 1 ? app.record : 0,
+      lane: mode === 'run',
     };
     app.view.draw(app.paused ? 0 : dt, extra);
     panelTimer += dt;
@@ -427,7 +441,6 @@ function frame(now: number): void {
     checkWinner(arena);
   }
   if (app.tab === 'evo') evoFrame(dt);
-  requestAnimationFrame(frame);
 }
 
 function updateLivePanel(force = false): void {
@@ -435,39 +448,39 @@ function updateLivePanel(force = false): void {
   if (!a || !a.agents.length) return;
   const i = Math.min(app.view.focusAgent, a.agents.length - 1);
   const agent = a.agents[i]!, entry = app.entriesLive?.[i];
-  const c = agent.com();
+  const c = agent.com(), mode = app.view.mode;
   $('#hud-clock').textContent = `${a.time.toFixed(1)} s`;
   if (force) {
-    const hue = app.mode === 'sumo' ? SUMO_HUES[i]! : hueOf(entry);
+    const hue = mode === 'sumo' ? SUMO_HUES[i]! : hueOf(entry);
     $('#live-dot').style.color = `hsl(${hue} 50% 45%)`;
     $('#live-name').textContent = entry?.name ?? '—';
-    $('#live-sub').textContent = entry ? `${entry.limbs} pattes, ${entry.parts} pièces, ${entry.mass} kg` : '';
+    $('#live-sub').textContent = entry ? bodyFacts(entry).join(', ') : '';
     app.sparkChart ??= new LineChart($<HTMLCanvasElement>('#live-spark'), { yMin: 0, format: (v: number) => v.toFixed(1) });
   }
   const speed = agent.speed ?? 0;
   $('#live-speed').textContent = speed.toFixed(2);
-  if (app.mode === 'chase') {
+  if (mode === 'chase') {
     $('#live-dist-label').textContent = 'Distance à la cible';
     $('#live-dist').textContent = Math.hypot(c.x - a.target.x, c.z - a.target.z).toFixed(1);
-  } else if (app.mode === 'sumo') {
+  } else if (mode === 'sumo') {
     $('#live-dist-label').textContent = 'Marge avant le bord';
     $('#live-dist').textContent = Math.max(0, a.ringRadius - Math.hypot(c.x, c.z)).toFixed(2);
   } else {
     const d = c.x - (app.startX?.[i] ?? 0);
     $('#live-dist-label').textContent = 'Distance parcourue';
-    $('#live-dist').textContent = d.toFixed(1);
+    $('#live-dist').textContent = (Math.round(d * 10) / 10 + 0).toFixed(1);
     if (d > app.record) app.record = d;
   }
   app.speedHistory.push([a.time, speed]);
   if (app.speedHistory.length > 300) app.speedHistory.shift();
-  const hue = app.mode === 'sumo' ? SUMO_HUES[i]! : hueOf(entry);
+  const hue = mode === 'sumo' ? SUMO_HUES[i]! : hueOf(entry);
   app.sparkChart?.setSeries([{ name: '', color: hslHex(hue), data: app.speedHistory, fill: true }]);
   drawBars($<HTMLCanvasElement>('#live-effort'), agent.effort ? Array.from(agent.effort) : []);
   const acts = agent.activations || [];
   $('#net-info').textContent = acts.length ? acts.map(l => l.length).join(' → ') : '';
   drawNetwork($<HTMLCanvasElement>('#live-net'), acts.map(l => Array.from(l)), acts.map((_, k) => k === 0 ? 'capteurs' : k === acts.length - 1 ? 'muscles' : `c${k}`));
 
-  if (app.mode === 'sumo' && a.agents.length > 1) {
+  if (mode === 'sumo' && a.agents.length > 1) {
     a.agents.forEach((ag, k) => {
       const cc = ag.com(), margin = Math.max(0, 1 - Math.hypot(cc.x, cc.z) / a.ringRadius);
       $(k ? '#vs-b-bar' : '#vs-a-bar').style.width = `${Math.round(margin * 100)}%`;
@@ -476,12 +489,12 @@ function updateLivePanel(force = false): void {
 }
 
 function checkWinner(a: ArenaLike): void {
-  if (app.mode !== 'sumo' || a.winner == null || app.bannerShown) return;
+  if (app.view.mode !== 'sumo' || a.winner == null || app.bannerShown) return;
   app.bannerShown = true;
   const names = app.entriesLive.map(e => e.name);
   const w = a.winner;
   $('#banner-title').textContent = w === -1 ? 'Match nul' : `${names[w]} gagne !`;
-  $('#banner-sub').textContent = w === -1 ? `Personne n'est sorti du ring en ${a.time.toFixed(1)} s` : `${names[1 - w]} est sorti du ring après ${a.time.toFixed(1)} s`;
+  $('#banner-sub').textContent = w === -1 ? `Aucun vainqueur après ${a.time.toFixed(1)} s` : `${names[1 - w]} est sorti du ring après ${a.time.toFixed(1)} s`;
   $('#banner').classList.remove('hidden');
 }
 
@@ -512,8 +525,8 @@ async function initEvolution(): Promise<void> {
     onHover: (cell, e) => {
       const c = cell == null ? undefined : evo.cells.get(cell), g = evo.grid;
       if (cell == null || !c) return hideTip();
-
-      showTip(`<b>Niche ${cell % g.nx}, ${Math.floor(cell / g.nx)}</b><br>${esc(g.xLabel || 'x')} : ${cell % g.nx} · ${esc(g.yLabel || 'y')} : ${Math.floor(cell / g.nx)}<br>Fitness <b>${c.fitness.toFixed(3)}</b>`, e);
+      const [x, y] = cellValues(cell, g);
+      showTip(`<b>Niche ${cell % g.nx}, ${Math.floor(cell / g.nx)}</b><br>${esc(g.xLabel || 'x')} : ${x}<br>${esc(g.yLabel || 'y')} : ${y}<br>Fitness <b>${c.fitness.toFixed(3)}</b>`, e);
     },
   });
   evo.chart = new LineChart($<HTMLCanvasElement>('#evo-chart'), { xLabel: 'évaluations' });
@@ -536,6 +549,14 @@ async function initEvolution(): Promise<void> {
   drawEvo();
 }
 
+// Valeurs réelles d'une case (voir cellOf dans src/core/evolution.ts), ou ses indices à défaut.
+function cellValues(cell: number, g: Grid): [string, string] {
+  const x = cell % g.nx, y = Math.floor(cell / g.nx), { minMass: lo, maxMass: hi } = g;
+  if (!lo || !hi) return [String(x), String(y)];
+  const mass = (k: number): number => Math.round(lo * (hi / lo) ** (k / g.ny));
+  return [x === g.nx - 1 ? `${g.nx} ou plus` : String(x + 1), `${mass(y)} à ${mass(y + 1)}`];
+}
+
 function send(msg: WorkerIn): void { evo.worker?.postMessage(msg); }
 
 function toggleLiveEvolution(): void {
@@ -552,17 +573,20 @@ function startLive(restart: boolean): void {
     evo.worker.onmessage = onWorker;
     restart = true;
   }
-  if (restart) {
-    evo.cells = new Map(); evo.history = []; evo.selectedCell = null; evo.gridMap.selected = null;
-    $('#evo-log').innerHTML = '';
-  }
+  if (restart) { clearEvo(); evo.userPicked = false; }
   send({ type: 'start', restart, seed: Math.floor(Math.random() * 1e6), grid: evo.recorded?.grid ?? app.core.grid });
   evo.running = true;
   $('#evo-start').textContent = 'Pause';
 }
 
+function clearEvo(): void {
+  evo.cells = new Map(); evo.history = []; evo.selectedCell = null; evo.gridMap.selected = null;
+  $('#evo-log').innerHTML = '';
+}
+
 function onWorker({ data }: MessageEvent<WorkerOut>): void {
   if (data.type === 'init') {
+    clearEvo(); // un dernier envoi de l'évolution précédente a pu arriver entre-temps
     if (data.grid) evo.grid = data.grid;
     $('#evo-source').textContent = data.real ? 'en direct · moteur réel' : 'en direct · démo';
   } else if (data.type === 'update') {
@@ -641,6 +665,7 @@ function evoFrame(dt: number): void {
 }
 
 function drawEvo(): void {
+  if (!evo.gridMap) return;
   evo.gridMap.nx = evo.grid.nx || 10; evo.gridMap.ny = evo.grid.ny || 10;
   evo.gridMap.cells = evo.cells;
   evo.gridMap.draw({ x: evo.grid.xLabel, y: evo.grid.yLabel });
@@ -663,16 +688,20 @@ async function initLab(): Promise<void> {
   lab.charts = {
     reward: new LineChart($<HTMLCanvasElement>('#lab-reward'), { xLabel: 'pas' }),
     speed: new LineChart($<HTMLCanvasElement>('#lab-speed'), { xLabel: 'pas', yMin: 0 }),
-    sumo: new LineChart($<HTMLCanvasElement>('#lab-sumo'), { xLabel: 'pas', yMin: 0, yMax: 1, format: (v: number) => (v <= 1 && v >= 0 && v % 1 !== 0 ? Math.round(v * 100) + ' %' : formatNumber(v)) }),
+    sumo: new LineChart($<HTMLCanvasElement>('#lab-sumo'), { xLabel: 'pas', yMin: 0, yMax: 1, format: (v: number) => `${Math.round(v * 100)} %` }),
   };
   lab.league = await loadLeague(app.index);
+  if (app.tab === 'lab') void drawLab();
 }
 
+let labToken = 0;
 async function drawLab(): Promise<void> {
   if (!lab.charts) return;
+  const token = ++labToken;
   const entry = app.entries.find(e => e.id === $<HTMLSelectElement>('#lab-creature').value) ?? app.entries[0];
   if (!entry) return;
   const data = await loadTraining(entry, app.index);
+  if (token !== labToken) return;
   const chase = data?.chase || [], sumo = data?.sumo || [];
   lab.charts.reward.setSeries([{ name: 'récompense', color: '#1f5fa8', data: chase.map(p => [p.steps, p.reward]), fill: true }]);
   lab.charts.speed.setSeries([{ name: 'vitesse (m/s)', color: '#2f7d4f', data: chase.map(p => [p.steps, p.speed]), fill: true }]);
@@ -689,7 +718,7 @@ async function drawLab(): Promise<void> {
     + (L.demo ? '<li class="note muted small">Données de démonstration</li>' : '');
   const names = L.ids.map(name);
   drawMatrix($<HTMLCanvasElement>('#league-matrix'), names, L.wins, (ij, e) => {
-    const v = ij ? L.wins[ij[0]]?.[ij[1]] : null;
+    const v = ij && ij[0] !== ij[1] ? L.wins[ij[0]]?.[ij[1]] : null;
     if (!ij || v == null) return hideTip();
     showTip(`<b>${esc(names[ij[0]])}</b> bat <b>${esc(names[ij[1]])}</b><br>dans ${Math.round(v * 100)} % des combats`, e);
   });

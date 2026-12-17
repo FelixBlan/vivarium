@@ -111,9 +111,6 @@ input[type=range] { accent-color: var(--ink); width: 90px; vertical-align: middl
 .side section + section { border-top: 1px solid var(--rule); margin-top: 16px; }
 .side h3:first-child { margin-top: 14px; }
 .mode-help { color: var(--ink-2); font-size: 12.5px; margin-top: 8px; }
-.comment-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.comment-row .check { margin-top: 0; }
-.comment-row select { font-size: 12.5px; padding: 4px 6px; }
 
 .search-row { display: flex; gap: 6px; }
 .search-row .search { flex: 1; min-width: 0; }
@@ -121,7 +118,7 @@ input[type=range] { accent-color: var(--ink); width: 90px; vertical-align: middl
 .slots:empty { display: none; }
 .slot { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px dashed var(--rule-2); border-radius: var(--r); cursor: pointer; font-size: 13px; }
 .slot.active { border: 1px solid var(--ink); background: var(--white); }
-.roster { margin-top: 8px; max-height: 300px; overflow: auto; border-top: 1px solid var(--rule); }
+.roster { margin-top: 8px; max-height: min(300px, 30vh); overflow: auto; border-top: 1px solid var(--rule); }
 .card-c {
   display: grid; grid-template-columns: 12px 1fr auto; column-gap: 8px; align-items: baseline;
   padding: 7px 6px 7px 8px; border-bottom: 1px solid var(--rule); border-left: 3px solid transparent; cursor: pointer;
@@ -157,7 +154,7 @@ body.llm-offline .offline-note { display: block; }
 
 .stage { position: relative; flex: 1; min-height: 240px; border: 1px solid var(--ink); background: #dcddd8; overflow: hidden; }
 .stage.small { flex: none; height: 300px; }
-.view3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+.view3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
 .view3d:active { cursor: grabbing; }
 
 .hud-top { position: absolute; top: 10px; left: 12px; display: flex; gap: 10px; align-items: baseline; pointer-events: none; }
@@ -175,12 +172,6 @@ body.llm-offline .offline-note { display: block; }
 .ringbar i { display: block; height: 100%; width: 100%; }
 .fighter.a .ringbar i { background: hsl(196 60% 40%); }
 .fighter.b .ringbar i { background: hsl(18 70% 45%); margin-left: auto; }
-
-.subtitles { position: absolute; left: 8%; right: 8%; bottom: 18px; text-align: center; pointer-events: none; }
-.sub-source { display: block; font-size: 11.5px; color: var(--ink-2); margin-bottom: 4px; }
-.sub-text { display: inline; font-size: 18px; line-height: 1.6; color: #fff; background: rgba(24,26,28,.8);
-  padding: 2px 10px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.subtitles.pending .sub-text { font-style: italic; color: #ddd; }
 
 .banner {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
@@ -316,4 +307,33 @@ dl.kpis dd { margin: 0; font-size: 21px; font-weight: 600; }
   .studio-eureka, .lab-layout > article + article { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); padding-top: 22px; margin-top: 26px; }
   .grid-card { grid-row: auto; }
   .status .chip:not(#chip-llm) { display: none; }
+}
+
+@media (max-width: 1400px) { .league { grid-template-columns: minmax(0, 1fr); } }
+
+/* Téléphone : une seule colonne, l'arène d'abord. */
+@media (max-width: 760px) {
+  .masthead { flex-wrap: wrap; gap: 0 14px; padding: 10px 14px 0; }
+  .brand-sub { display: none; }
+  .tabs { order: 3; width: 100%; justify-content: space-between; gap: 8px; }
+  #tab-arena.active { display: flex; flex-direction: column; overflow: auto; }
+  #tab-arena > * { flex: none; }
+  .center { order: -1; padding: 12px 14px; }
+  .side, .side.right { display: block; overflow: visible; border: 0; border-top: 1px solid var(--rule); padding: 4px 14px 18px; }
+  .stage { flex: none; height: 56vh; }
+  .genesis { flex-wrap: wrap; }
+  .genesis label { width: 100%; }
+  .help.keys { display: none; }
+  .spacer { display: none; }
+  .versus { top: 38px; gap: 8px; padding: 5px 8px; }
+  .fighter { min-width: 92px; }
+  .banner { width: calc(100% - 28px); min-width: 0; padding: 16px; }
+  .page { padding: 18px 14px 30px; }
+  .evo-layout { gap: 22px; }
+  dl.kpis { grid-template-columns: 1fr 1fr; }
+  dl.kpis > div:nth-child(3) { padding-left: 0; border-left: 0; }
+  .two, .league, .eureka-grid { grid-template-columns: minmax(0, 1fr); }
+  .head-row { flex-wrap: wrap; }
+  .offline-panel { margin: 14px 14px 0; }
+  .segmented#code-tabs { display: flex; }
 }

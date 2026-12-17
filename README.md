@@ -1,7 +1,9 @@
 # Vivarium
 
+![Deux créatures entraînées dans l'arène 3D](docs/vivarium.jpg)
 
-**Décrivez une créature en une phrase : un LLM dessine son corps, d'autres appels au LLM écrivent ses fonctions de récompense, proposent des mutations et commentent ses matchs, dans un moteur physique 3D écrit de zéro.**
+
+**Décrivez une créature en une phrase : un LLM dessine son corps, d'autres appels au LLM écrivent ses fonctions de récompense, inventent ses exercices et proposent des mutations, dans un moteur physique 3D écrit de zéro.**
 
 Autour de cette couche LLM, des créatures virtuelles évoluent, apprennent à poursuivre une cible par renforcement et s'affrontent au sumo. Le même code de simulation sert à l'entraînement et à l'affichage dans le navigateur.
 
@@ -10,7 +12,7 @@ Autour de cette couche LLM, des créatures virtuelles évoluent, apprennent à p
 - **Créer par la parole** : « un scarabée trapu qui pousse fort » devient une créature jouable. Les erreurs du modèle lui sont renvoyées pour qu'il les corrige, puis le corps est vérifié en simulation.
 - **Faire écrire des récompenses** : le LLM écrit des fonctions de récompense en JavaScript, lit les mesures obtenues et les réécrit, dans l'esprit d'Eureka (Ma et al., 2023). Une récompense écrite à la main sert de référence.
 - **Guider l'évolution** : le LLM lit les meilleures créatures et en propose une nouvelle. La même boucle tourne avec des mutations aléatoires, à budget égal, pour comparer.
-- **Commenter un match** : le LLM reçoit uniquement des faits mesurés (contact, chute, sortie du ring) et rédige les répliques.
+- **Inventer des exercices** : le LLM lit les tâches déjà réussies ou ratées et écrit la suivante, avec sa récompense et son critère de réussite.
 - **Jouer dans l'arène** : course, poursuite d'une cible déplacée au clic, sumo, bousculades et lancers de ballons.
 - **Explorer** : carte des espèces, évolution en direct dans la page, courbes d'apprentissage et classement du tournoi.
 
@@ -37,7 +39,7 @@ Pour un vrai modèle, copiez [`llm/.env.example`](llm/.env.example) vers `llm/.e
 
 ```mermaid
 flowchart LR
-  LLM["Couche LLM (Python)<br/>corps, récompenses, mutations, commentaires"]
+  LLM["Couche LLM (Python)<br/>corps, récompenses, exercices, mutations"]
   EVO["Évolution<br/>MAP-Elites"]
   RL["Renforcement (PyTorch)<br/>PPO, ligue de sumo"]
   TR["Distillation<br/>Transformer universel"]
@@ -83,23 +85,55 @@ Le moteur simule des capsules rigides reliées par des articulations, avec conta
 
 **Poursuite.** On mesure la vitesse moyenne vers une cible mobile et la part de chutes, avant et après PPO, sans bruit d'exploration.
 
-*Mesures en cours : entraînement non terminé.*
+| Créature | Masse | Avant | Après PPO | Chutes avant | Chutes après |
+|---|---|---|---|---|---|
+| Puce | 17 kg | -0,17 m/s | 0,99 m/s | 22 % | 1 % |
+| Criquet | 26 kg | 0,35 m/s | 1,60 m/s | 93 % | 6 % |
+| Brindille | 32 kg | 0,40 m/s | 1,35 m/s | 90 % | 16 % |
+| Lynx | 60 kg | 1,41 m/s | 1,88 m/s | 1 % | 1 % |
+| Buffle | 177 kg | -0,05 m/s | 1,28 m/s | 100 % | 20 % |
+| Rhino | 161 kg | -0,26 m/s | 0,87 m/s | 60 % | 4 % |
+| Tonnerre | 193 kg | 0,03 m/s | 0,99 m/s | 50 % | 39 % |
+| Mammouth | 187 kg | -0,15 m/s | 1,54 m/s | 0 % | 5 % |
+
+Mesures sur au moins 128 épisodes de 15 s par ligne ; le temps perdu après une chute compte dans la vitesse. Une vitesse négative veut dire que la créature s'éloigne de la cible. Tonnerre tombe encore souvent.
 
 **Sumo.** On mesure la part de victoires de chaque créature contre chaque autre et le classement Elo qui en découle.
 
-*Mesures en cours : entraînement non terminé.*
+| Rang | Créature | Elo | Victoires |
+|---|---|---|---|
+| 1 | Rhino | 1286 | 86 % |
+| 2 | Mammouth | 1070 | 61 % |
+| 3 | Puce | 1020 | 53 % |
+| 4 | Lynx | 1015 | 53 % |
+| 5 | Tonnerre | 999 | 50 % |
+| 6 | Buffle | 976 | 47 % |
+| 7 | Criquet | 871 | 32 % |
+| 8 | Brindille | 764 | 19 % |
+
+Chaque paire s'affronte 80 fois, en échangeant les côtés.
 
 **Transformer universel.** On compare sa vitesse de poursuite à celle du contrôleur évolué et de l'expert PPO sur les corps d'entraînement, puis à celle du seul contrôleur évolué sur des corps jamais vus.
 
-*Mesures en cours : entraînement non terminé.*
+| | Contrôleur évolué | Expert PPO | Transformer universel |
+|---|---|---|---|
+| 8 corps d'entraînement | 0,18 m/s | 1,30 m/s | 1,23 m/s |
+| 12 corps inconnus | 0,52 m/s | non entraîné | 0,14 m/s |
 
-Le dépôt ne contient pas encore de mesure comparative pour la couche LLM.
+Un seul réseau remplace donc les huit experts avec une perte de 5 %. En revanche, **il ne généralise pas** : sur des corps inconnus, il fait moins bien que leur contrôleur d'origine. Huit corps d'entraînement ne suffisent pas, et augmenter ce nombre est la suite logique. Les corps inconnus trop proches de ceux de l'entraînement ont été écartés du test.
+
+**Couche LLM.** Premiers essais avec Gemini 3.5 Flash, détaillés dans [`llm/README.md`](llm/README.md).
+
+- **Récompenses (« sauter comme une puce »).** Sur 3 graines, la récompense du LLM fait gagner 0,147 ± 0,077 m de hauteur, contre 0,151 ± 0,089 m pour une récompense écrite à la main : **aucune différence mesurable**. Pendant la recherche, sur une seule graine, celle du LLM semblait pourtant bien meilleure (0,249 m contre 0,064 m). Choisir sur une seule graine a donc surtout récompensé la chance.
+- **Exercices.** Le LLM a inventé 4 tâches pour une créature qu'il avait dessinée, et 2 ont été réussies.
 
 ## Limites
 
 - **Le modèle de muscle est simplifié.** Un muscle est un couple de rappel vers un angle visé, dont la force maximale croît avec le cube du rayon du membre. Il n'y a ni tendon, ni fatigue. Les résultats ne se transfèrent pas tels quels à un robot.
 - **L'évolution a exploité deux fois des failles de la physique.** Nous les avons corrigées par trois mécanismes : une loi force-vitesse (un muscle qui se contracte vite tire moins fort), des butées qui empêchent une articulation de faire un tour complet, et une garde de rotation qui plafonne la vitesse angulaire et élimine les créatures qui la dépassent trop souvent. D'autres failles peuvent subsister.
-- **Le juge d'Eureka est lui aussi écrit par le LLM.** Il reste fixe pendant la recherche, mais il peut mal traduire l'objectif demandé.
+- **Le terme gyroscopique est négligé.** Le moment cinétique d'un corps qui tournoie en l'air n'est pas exactement conservé.
+- **Une seule graine d'entraînement par créature.** La variance entre plusieurs entraînements n'est pas mesurée.
+- **Le juge d'Eureka est par défaut écrit par le LLM.** Il reste fixe pendant la recherche, mais il peut mal traduire l'objectif demandé. L'option `--judge` le remplace par un juge écrit à la main, comme dans l'essai ci-dessus.
 - **Les récompenses d'Eureka n'entraînent pas encore les réseaux PPO.** Elles optimisent la démarche par une stratégie évolutionnaire. PPO accepte un autre format de récompense, déclaratif, avec l'option `--reward`.
 - **La page peut afficher des données de démonstration.** Elle le fait quand un fichier de `data/` manque, et le signale dans la barre du haut.
 
@@ -127,7 +161,7 @@ Sous Windows, si `python` ouvre le Microsoft Store, utilisez `py -m pip` et `py 
 src/core/          physique, créatures, génome, évolution, réseaux (Node et navigateur)
 src/train/         évolution parallèle, environnements, simulateur piloté par Python
 python/vivarium/   PPO, ligue de sumo, Transformer universel
-llm/               création, récompenses, mutation et commentaires par LLM, API HTTP
+llm/               création, récompenses, exercices et mutations par LLM, API HTTP
 web/               interface 3D WebGL2, sans framework
 data/              archive de l'évolution, créatures et courbes d'apprentissage
 test/              tests du cœur

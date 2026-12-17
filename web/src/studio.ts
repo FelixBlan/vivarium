@@ -36,6 +36,7 @@ let host: StudioHost;
 let designed: DesignedCreature[] = [];
 let chart: LineChart;
 let report: EurekaReport | null = null;
+let reportId = '';
 let codeTab: 'best' | 'metric' | 'baseline' = 'best';
 
 export async function initStudio(h: StudioHost): Promise<void> {
@@ -60,7 +61,7 @@ export async function initStudio(h: StudioHost): Promise<void> {
   $('#llm-retry').addEventListener('click', () => void refresh(true));
   document.querySelectorAll<HTMLButtonElement>('#code-tabs button').forEach(b => b.addEventListener('click', () => { codeTab = b.dataset.code as typeof codeTab; renderCode(); }));
   $('#eureka-spawn').addEventListener('click', () => {
-    if (report?.creature) host.spawn({ id: `eureka-${Date.now()}`, ...report.creature }, report.mode);
+    if (report?.creature) host.spawn({ id: reportId, ...report.creature }, report.mode);
   });
   $('#llm-url').textContent = LLM_URL;
   await refresh(false);
@@ -180,17 +181,18 @@ async function runEureka(): Promise<void> {
     log.textContent += `\n✗ ${(err as Error).message}`;
   } finally {
     eurekaBusy = false;
-    btn.disabled = false; btn.textContent = 'Lancer Eureka';
+    btn.disabled = false; btn.textContent = 'Lancer';
   }
 }
 
 function showReport(r: EurekaReport): void {
   report = r;
+  reportId = `eureka-${Date.now()}`;
   $('#eureka-result').classList.remove('hidden');
   const best = r.best?.score ?? null, base = r.baseline.score;
   $('#eureka-best').textContent = best == null ? '—' : best.toFixed(3);
-  $('#eureka-base').textContent = base.toFixed(3);
-  const gain = best == null ? null : best - base;
+  $('#eureka-base').textContent = base == null ? '—' : base.toFixed(3);
+  const gain = best == null || base == null ? null : best - base;
   const g = $('#eureka-gain');
   g.textContent = gain == null ? '—' : `${gain >= 0 ? '+' : ''}${gain.toFixed(3)}`;
   g.className = `mono ${gain != null && gain >= 0 ? 'good' : 'bad'}`;
@@ -198,9 +200,9 @@ function showReport(r: EurekaReport): void {
   const its = r.iterations;
   const xs = [0, ...its.map(i => i.iteration)];
   chart.setSeries([
-    { name: 'modèle', color: '#1f5fa8', data: [[0, base], ...its.map(i => [i.iteration, i.best ?? base] as [number, number])], fill: true },
+    { name: 'modèle', color: '#1f5fa8', data: [...(base == null ? [] : [[0, base] as [number, number]]), ...its.flatMap(i => { const v = i.best ?? base; return v == null ? [] : [[i.iteration, v] as [number, number]]; })], fill: true },
     { name: 'essais', color: '#8fa3bf', data: its.flatMap(i => i.scores.filter((s): s is number => s != null).map(s => [i.iteration, s] as [number, number])), points: true },
-    { name: 'à la main', color: '#c8441a', data: [[xs[0]!, base], [xs[xs.length - 1]!, base]], dash: [6, 5] },
+    { name: 'à la main', color: '#c8441a', data: base == null ? [] : [[xs[0]!, base], [xs[xs.length - 1]!, base]], dash: [6, 5] },
   ]);
   const comps = r.best?.components ?? {};
   const max = Math.max(1e-9, ...Object.values(comps).map(Math.abs));

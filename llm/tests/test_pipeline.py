@@ -5,7 +5,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from llm.commentator import commentate, detect_events
 from llm.config import Settings
 from llm.designer import design
 from llm.eureka import Eureka
@@ -53,17 +52,6 @@ class TestPipeline(unittest.TestCase):
         self.assertIsNotNone(report["best"])
         self.assertIn("function reward", report["best"]["code"])
         self.assertIn("function score", report["metric"])
-
-    def test_commentary(self):
-        match = self.sim.match([self.creature, self.creature], mode="sumo", seed=2, seconds=12)
-        events = detect_events(match)
-        self.assertEqual(events[0]["kind"], "start")
-        self.assertEqual(events[-1]["kind"], "end")
-        result = commentate(match, self.llm)
-        self.assertEqual(len(result["lines"]), len(events))
-        self.assertTrue(all(l["text"] for l in result["lines"]))
-        offline = commentate(match, None)
-        self.assertEqual(offline["source"], "fallback")
 
 
 if __name__ == "__main__":

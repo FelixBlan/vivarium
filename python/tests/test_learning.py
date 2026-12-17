@@ -74,7 +74,8 @@ def test_invalid_reward_is_rejected(sim):
 
 
 def test_training_improves_reward(sim):
-    _, curve = train(sim, quadruped(), "chase", PPOConfig(steps=120_000, batch=256), log=lambda *_: None)
+    # Sur 4 graines, le gain à 300 000 pas va de 0,14 à 0,19 ; sans mise à jour du réseau, il reste sous 0,05.
+    _, curve = train(sim, quadruped(), "chase", PPOConfig(steps=300_000, batch=256), log=lambda *_: None)
     assert np.mean([c["reward"] for c in curve[-8:]]) > np.mean([c["reward"] for c in curve[:8]]) + 0.1
 
 

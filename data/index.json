@@ -7,12 +7,12 @@
    "limbs": 1,
    "parts": 2,
    "mass": 16.5,
-   "runSpeed": 0.63,
-   "chaseSpeed": 1.01,
-   "elo": null,
-   "chaseSpeedBefore": -0.21,
-   "falls": 0.014,
-   "fallsBefore": 0.181
+   "runSpeed": 0.87,
+   "chaseSpeed": 0.99,
+   "elo": 1020,
+   "chaseSpeedBefore": -0.17,
+   "falls": 0.007,
+   "fallsBefore": 0.215
   },
   {
    "id": "c02",
@@ -21,12 +21,12 @@
    "limbs": 4,
    "parts": 5,
    "mass": 26.0,
-   "runSpeed": 2.13,
-   "chaseSpeed": 1.63,
-   "elo": null,
-   "chaseSpeedBefore": 0.66,
-   "falls": 0.056,
-   "fallsBefore": 0.917
+   "runSpeed": 2.18,
+   "chaseSpeed": 1.6,
+   "elo": 871,
+   "chaseSpeedBefore": 0.35,
+   "falls": 0.059,
+   "fallsBefore": 0.926
   },
   {
    "id": "c03",
@@ -35,12 +35,12 @@
    "limbs": 7,
    "parts": 8,
    "mass": 32.2,
-   "runSpeed": 2.17,
-   "chaseSpeed": 1.37,
-   "elo": null,
-   "chaseSpeedBefore": 0.71,
-   "falls": 0.208,
-   "fallsBefore": 0.875
+   "runSpeed": 2.21,
+   "chaseSpeed": 1.35,
+   "elo": 764,
+   "chaseSpeedBefore": 0.4,
+   "falls": 0.156,
+   "fallsBefore": 0.896
   },
   {
    "id": "c04",
@@ -49,12 +49,12 @@
    "limbs": 3,
    "parts": 5,
    "mass": 59.8,
-   "runSpeed": 2.35,
-   "chaseSpeed": 1.86,
-   "elo": null,
-   "chaseSpeedBefore": 1.42,
-   "falls": 0.0,
-   "fallsBefore": 0.014
+   "runSpeed": 2.4,
+   "chaseSpeed": 1.88,
+   "elo": 1015,
+   "chaseSpeedBefore": 1.41,
+   "falls": 0.007,
+   "fallsBefore": 0.007
   },
   {
    "id": "c05",
@@ -63,11 +63,11 @@
    "limbs": 6,
    "parts": 12,
    "mass": 177.0,
-   "runSpeed": 4.12,
-   "chaseSpeed": 1.36,
-   "elo": null,
-   "chaseSpeedBefore": -0.29,
-   "falls": 0.194,
+   "runSpeed": 4.17,
+   "chaseSpeed": 1.28,
+   "elo": 976,
+   "chaseSpeedBefore": -0.05,
+   "falls": 0.2,
    "fallsBefore": 1.0
   },
   {
@@ -77,12 +77,12 @@
    "limbs": 1,
    "parts": 5,
    "mass": 160.8,
-   "runSpeed": 1.39,
-   "chaseSpeed": 0.88,
-   "elo": null,
-   "chaseSpeedBefore": -0.33,
-   "falls": 0.069,
-   "fallsBefore": 0.556
+   "runSpeed": 1.7,
+   "chaseSpeed": 0.87,
+   "elo": 1286,
+   "chaseSpeedBefore": -0.26,
+   "falls": 0.044,
+   "fallsBefore": 0.6
   },
   {
    "id": "c07",
@@ -91,12 +91,12 @@
    "limbs": 8,
    "parts": 14,
    "mass": 193.3,
-   "runSpeed": 4.29,
-   "chaseSpeed": 1.11,
-   "elo": null,
-   "chaseSpeedBefore": -0.03,
-   "falls": 0.417,
-   "fallsBefore": 0.486
+   "runSpeed": 4.35,
+   "chaseSpeed": 0.99,
+   "elo": 999,
+   "chaseSpeedBefore": 0.03,
+   "falls": 0.385,
+   "fallsBefore": 0.504
   },
   {
    "id": "c08",
@@ -105,11 +105,11 @@
    "limbs": 4,
    "parts": 10,
    "mass": 186.9,
-   "runSpeed": 3.03,
-   "chaseSpeed": 1.55,
-   "elo": null,
-   "chaseSpeedBefore": -0.14,
-   "falls": 0.069,
+   "runSpeed": 3.18,
+   "chaseSpeed": 1.54,
+   "elo": 1070,
+   "chaseSpeedBefore": -0.15,
+   "falls": 0.052,
    "fallsBefore": 0.0
   }
  ]

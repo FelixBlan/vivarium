@@ -4,7 +4,8 @@
   python -m llm design "un scarabée trapu qui pousse fort"
   python -m llm eureka "sauter le plus haut possible" --creature llm/out/creatures/xxx.json
   python -m llm evolve --generations 12                évolution guidée par LLM vs mutations aléatoires
-  python -m llm comment a.json b.json --seed 3 --style docu
+  python -m llm curriculum --creature llm/out/creatures/xxx.json
+  python -m llm vision --axis "rampe:galope" --axis "trapu:élancé"
   python -m llm serve                                  API HTTP pour web/ (port 8765)
 
 Ajoute --provider mock pour tout faire hors ligne.
@@ -74,12 +75,20 @@ def cmd_eureka(args):
             opponent = _creature(args.opponent, sim) if args.opponent else creature
         e = Eureka(llm, sim, objective=args.objective, genome=creature["genome"], mode=args.mode, iterations=args.iterations,
                    samples=args.samples, evaluations=args.evaluations, seconds=args.seconds, seed=args.seed,
-                   morphology=args.morphology, opponent=opponent)
+                   morphology=args.morphology, opponent=opponent,
+                   baseline=Path(args.baseline).read_text(encoding="utf-8") if args.baseline else None,
+                   judge=Path(args.judge).read_text(encoding="utf-8") if args.judge else None,
+                   seeds=[int(x) for x in args.seeds.split(",")])
         report = e.run()
     out = save_report(report, Path(args.out) if args.out else None)
     best = report["best"]
-    print(f"Référence humaine {report['baseline']['score']:.3f} · meilleure récompense LLM "
-          f"{best['score'] if best and best['score'] is not None else float('nan'):.3f}")
+    comp = report["comparison"]
+    for name in ("baseline", "llm"):
+        c = comp.get(name)
+        if c:
+            j = c["humanJudge"] or c["llmJudge"]
+            print(f"{'référence humaine' if name == 'baseline' else 'récompense du LLM':>18} : score {j['mean']:.3f} ± {j['std']:.3f} "
+                  f"sur {j['n']} graines" if j else f"{name} : aucun score valide")
     print(f"→ {out}")
 
 
@@ -130,24 +139,6 @@ def cmd_vision(args):
     print(f"{len(result['cells'])} cases remplies → {out}")
 
 
-def cmd_comment(args):
-    from .commentator import commentate
-    llm = None if args.no_llm else _llm(args)
-    with Simulator() as sim:
-        creatures = [_creature(p, sim) for p in args.creatures] if args.creatures else [_creature(None, sim)] * 2
-        if len(creatures) == 1:
-            creatures = creatures * 2
-        match = sim.match(creatures, mode=args.mode, seed=args.seed, seconds=args.seconds)
-    result = commentate(match, llm, style=args.style)
-    for line in result["lines"]:
-        print(f"[{line['t']:5.1f} s] {line['text']}")
-    out = Path(args.out) if args.out else OUT_DIR / "commentary" / f"{args.mode}-{args.seed}-{args.style}.json"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({**result, "match": {k: match[k] for k in ("mode", "seed", "seconds", "winner")},
-                               "creatureFiles": args.creatures}, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"→ {out}")
-
-
 def cmd_serve(args):
     from .server import serve
     serve(args.host, args.port, provider=args.provider, model=args.model)
@@ -181,6 +172,9 @@ def main(argv: list[str] | None = None) -> None:
     e.add_argument("--seconds", type=float, default=8)
     e.add_argument("--morphology", default="fixed", choices=["fixed", "free"])
     e.add_argument("--seed", type=int, default=1)
+    e.add_argument("--seeds", default="1,2,3", help="graines d'optimisation pour la comparaison finale")
+    e.add_argument("--baseline", help="récompense écrite à la main (fichier JS), ex. llm/baselines/saut_recompense.js")
+    e.add_argument("--judge", help="juge humain fixe (fichier JS), ex. llm/baselines/saut_juge.js")
     e.add_argument("--out")
     e.set_defaults(fn=cmd_eureka)
 
@@ -211,16 +205,6 @@ def main(argv: list[str] | None = None) -> None:
     w.add_argument("--seed", type=int, default=1)
     w.add_argument("--out")
     w.set_defaults(fn=cmd_vision)
-
-    c = sub.add_parser("comment", help="commente un match")
-    c.add_argument("creatures", nargs="*")
-    c.add_argument("--mode", default="sumo", choices=["sumo", "run"])
-    c.add_argument("--seed", type=int, default=1)
-    c.add_argument("--seconds", type=float, default=30)
-    c.add_argument("--style", default="sport", choices=["sport", "docu", "science"])
-    c.add_argument("--no-llm", action="store_true")
-    c.add_argument("--out")
-    c.set_defaults(fn=cmd_comment)
 
     s = sub.add_parser("serve", help="API HTTP pour l'arène web")
     s.add_argument("--host", default="127.0.0.1")

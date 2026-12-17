@@ -83,8 +83,8 @@ export class SceneView {
         // Translation dans le plan du sol : la caméra passe en mode libre.
         this.cam.mode = 'free';
         const s = this.cam.dist * 0.0022, cy = Math.cos(this.cam.yaw), sy = Math.sin(this.cam.yaw);
-        this.cam.target[0] -= (dx * cy - dy * sy) * s;
-        this.cam.target[2] -= (-dx * sy - dy * cy) * s;
+        this.cam.target[0] -= (dx * cy + dy * sy) * s;
+        this.cam.target[2] -= (-dx * sy + dy * cy) * s;
         this.onCameraMode?.('free');
       } else {
         this.cam.yaw -= dx * 0.006;
@@ -95,6 +95,7 @@ export class SceneView {
       if (drag && drag.moved < 5 && drag.button === 0) this.onClick?.(e, this);
       drag = null;
     });
+    el.addEventListener('pointercancel', () => { drag = null; });
     el.addEventListener('wheel', e => {
       e.preventDefault();
       this.cam.dist = clamp(this.cam.dist * Math.exp(e.deltaY * 0.0012), 1.5, 60);

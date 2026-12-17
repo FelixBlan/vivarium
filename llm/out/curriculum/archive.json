@@ -1,0 +1,769 @@
+{
+ "settings": {
+  "tasks_requested": 5,
+  "evaluations": 120,
+  "seconds": 8,
+  "seed": 1,
+  "judge_model": "gemini-flash-lite-latest",
+  "creature": "out/creatures/llm-scarabattant-1.json",
+  "command": "python -m llm curriculum --creature llm/out/creatures/llm-scarabattant-1.json --tasks 5 --evaluations 120 --judge-model gemini-flash-lite-latest",
+  "note": "5 tâches demandées, 4 enregistrées : une génération n'a pas abouti."
+ },
+ "creature": "Scarabattant",
+ "model": "gemini-3.5-flash",
+ "archive": [
+  {
+   "name": "Marche avant fondamentale",
+   "description": "Apprendre à avancer de manière stable et continue vers l'avant sur le plat.",
+   "why": "C'est la première tâche de l'archive pour cette nouvelle créature. Elle permet d'établir une marche de base stable en utilisant ses 3 membres.",
+   "interest": "",
+   "mode": "run",
+   "parent": null,
+   "scenario": "",
+   "reward": "function reward(s, prev) { return s.forward - Math.abs(s.vz) * 0.2 - (s.fallen ? 2.0 : 0.0); }",
+   "scoreCode": "function score(m) { return m.distanceX; }",
+   "threshold": 5.0,
+   "score": 6.953788536255014,
+   "success": true,
+   "tries": 1,
+   "metrics": {
+    "distanceX": 6.954,
+    "distanceZ": -2.739,
+    "meanSpeed": 0.869,
+    "maxHeight": 0.582,
+    "meanHeight": 0.317,
+    "fallenFrac": 0,
+    "airborneFrac": 0.004,
+    "meanEffort": 0.596,
+    "totalTurn": 0.395,
+    "broken": false
+   },
+   "genome": {
+    "freq": 3,
+    "spine": [
+     {
+      "len": 0.5,
+      "rad": 0.18,
+      "joint": [
+       {
+        "amp": 0.20987,
+        "phase": 0.91007,
+        "off": -0.18479,
+        "turn": 1.02314
+       },
+       {
+        "amp": 0.7149,
+        "phase": 0.40381,
+        "off": -0.05751,
+        "turn": -0.13928
+       }
+      ]
+     },
+     {
+      "len": 0.4,
+      "rad": 0.16,
+      "joint": [
+       {
+        "amp": 0.05431,
+        "phase": 0.03004,
+        "off": 0.0318,
+        "turn": -0.42616
+       },
+       {
+        "amp": 0.11671,
+        "phase": 0.68228,
+        "off": -0.28304,
+        "turn": -0.25905
+       }
+      ]
+     }
+    ],
+    "limbs": [
+     {
+      "seg": 0,
+      "pos": 0.5,
+      "azimuth": 1.8,
+      "mirror": true,
+      "mirrorPhase": 0.67306,
+      "links": [
+       {
+        "len": 0.35,
+        "rad": 0.07,
+        "pitch": 0.2,
+        "splay": 0.5,
+        "joint": [
+         {
+          "amp": 0.70716,
+          "phase": 0.0109,
+          "off": -0.25746,
+          "turn": 0.74984
+         },
+         {
+          "amp": 0.50548,
+          "phase": 0.35168,
+          "off": 0.01371,
+          "turn": -1.8728
+         }
+        ]
+       },
+       {
+        "len": 0.35,
+        "rad": 0.05,
+        "pitch": 0.55,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.93648,
+          "phase": 0.12499,
+          "off": 0.0967,
+          "turn": 0.95218
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 1,
+      "pos": -0.4,
+      "azimuth": 2,
+      "mirror": true,
+      "mirrorPhase": 0.52217,
+      "links": [
+       {
+        "len": 0.35,
+        "rad": 0.07,
+        "pitch": -0.2,
+        "splay": 0.6,
+        "joint": [
+         {
+          "amp": 0.93204,
+          "phase": 0.45716,
+          "off": 0.26208,
+          "turn": -0.27735
+         },
+         {
+          "amp": 0.36803,
+          "phase": 0.03756,
+          "off": -0.10271,
+          "turn": 0.25664
+         }
+        ]
+       },
+       {
+        "len": 0.35,
+        "rad": 0.05,
+        "pitch": 0.15,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.87507,
+          "phase": 0.89524,
+          "off": 0.38991,
+          "turn": 1.26467
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 0,
+      "pos": 1,
+      "azimuth": 0.2,
+      "mirror": false,
+      "mirrorPhase": 0.12787,
+      "links": [
+       {
+        "len": 0.3,
+        "rad": 0.1,
+        "pitch": 1.3708,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.11447,
+          "phase": 0.02049,
+          "off": 0.50278,
+          "turn": 0.52349
+         },
+         {
+          "amp": 0.046,
+          "phase": 0.28635,
+          "off": -0.1366,
+          "turn": -0.26254
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "Course rapide",
+   "description": "Maximiser la vitesse de déplacement vers l'avant sur le plat.",
+   "why": "Après avoir maîtrisé la marche avant fondamentale (score de 6.95), la créature doit maintenant apprendre à pousser sa dynamique pour atteindre des vitesses supérieures sans perdre l'équilibre.",
+   "interest": "La course rapide introduit une nouvelle dynamique de déplacement et de contrôle non linéaire par rapport à la simple marche.",
+   "mode": "run",
+   "parent": "Marche avant fondamentale",
+   "scenario": "",
+   "reward": "function reward(s, prev) {\n  let r_forward = Math.max(0, s.vx) * s.dt;\n  let r_upright = Math.max(0, s.upright) * 0.2 * s.dt;\n  let p_effort = s.effort * 0.05 * s.dt;\n  let p_drift = Math.abs(s.vz) * 0.1 * s.dt;\n  \n  return {\n    avancement: r_forward,\n    posture: r_upright,\n    effort: -p_effort,\n    derive_laterale: -p_drift\n  };\n}",
+   "scoreCode": "function score(m) { return m.meanSpeed; }",
+   "threshold": 2.5,
+   "score": 0.9391672912632881,
+   "success": false,
+   "tries": 2,
+   "metrics": {
+    "distanceX": 7.513,
+    "distanceZ": -1.745,
+    "meanSpeed": 0.939,
+    "maxHeight": 0.582,
+    "meanHeight": 0.313,
+    "fallenFrac": 0,
+    "airborneFrac": 0.004,
+    "meanEffort": 0.599,
+    "totalTurn": 0.26,
+    "broken": false
+   },
+   "genome": {
+    "freq": 3,
+    "spine": [
+     {
+      "len": 0.5,
+      "rad": 0.18,
+      "joint": [
+       {
+        "amp": 0.24558,
+        "phase": 0.91007,
+        "off": -0.18479,
+        "turn": 0.90153
+       },
+       {
+        "amp": 0.79331,
+        "phase": 0.51084,
+        "off": -0.05751,
+        "turn": -0.13928
+       }
+      ]
+     },
+     {
+      "len": 0.4,
+      "rad": 0.16,
+      "joint": [
+       {
+        "amp": 0.05431,
+        "phase": 0.03004,
+        "off": 0.00737,
+        "turn": -0.32891
+       },
+       {
+        "amp": 0.02842,
+        "phase": 0.68228,
+        "off": -0.28304,
+        "turn": -0.53972
+       }
+      ]
+     }
+    ],
+    "limbs": [
+     {
+      "seg": 0,
+      "pos": 0.5,
+      "azimuth": 1.8,
+      "mirror": true,
+      "mirrorPhase": 0.66612,
+      "links": [
+       {
+        "len": 0.35,
+        "rad": 0.07,
+        "pitch": 0.2,
+        "splay": 0.5,
+        "joint": [
+         {
+          "amp": 0.61918,
+          "phase": 0.0109,
+          "off": -0.25746,
+          "turn": 0.59977
+         },
+         {
+          "amp": 0.50548,
+          "phase": 0.35168,
+          "off": 0.02621,
+          "turn": -1.83482
+         }
+        ]
+       },
+       {
+        "len": 0.35,
+        "rad": 0.05,
+        "pitch": 0.55,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.90574,
+          "phase": 0.12499,
+          "off": 0.1007,
+          "turn": 0.95218
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 1,
+      "pos": -0.4,
+      "azimuth": 2,
+      "mirror": true,
+      "mirrorPhase": 0.52217,
+      "links": [
+       {
+        "len": 0.35,
+        "rad": 0.07,
+        "pitch": -0.2,
+        "splay": 0.6,
+        "joint": [
+         {
+          "amp": 0.93204,
+          "phase": 0.45716,
+          "off": 0.26208,
+          "turn": -0.27735
+         },
+         {
+          "amp": 0.26172,
+          "phase": 0.03756,
+          "off": -0.10271,
+          "turn": 0.25664
+         }
+        ]
+       },
+       {
+        "len": 0.35,
+        "rad": 0.05,
+        "pitch": 0.15,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.7405,
+          "phase": 0.89524,
+          "off": 0.39986,
+          "turn": 0.80157
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 0,
+      "pos": 1,
+      "azimuth": 0.2,
+      "mirror": false,
+      "mirrorPhase": 0.12787,
+      "links": [
+       {
+        "len": 0.3,
+        "rad": 0.1,
+        "pitch": 1.3708,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.11447,
+          "phase": 0.99904,
+          "off": 0.50278,
+          "turn": 0.61778
+         },
+         {
+          "amp": 0,
+          "phase": 0.07532,
+          "off": -0.1366,
+          "turn": -0.24671
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "Premier virage guidé",
+   "description": "Apprendre à orienter la créature vers une cible placée légèrement sur le côté en mode poursuite.",
+   "why": "La créature sait avancer droit, mais pas encore changer de direction. Introduire le mode chase avec une cible légèrement décalée force l'apprentissage du pivot et du contrôle directionnel tout en s'appuyant sur les compétences de marche.",
+   "interest": "Cette tâche introduit une nouvelle capacité directionnelle (le virage) absente des essais précédents.",
+   "mode": "chase",
+   "parent": "Marche avant fondamentale",
+   "scenario": "function scenario(s, api) { if (s.step === 1) api.setTarget(s.x + 4, s.z + 2); }",
+   "reward": "function reward(s, prev) {\n  let r = 0;\n  if (s.target) {\n    // Récompense forte pour avancer directement vers la cible\n    r += s.forward * 2.0 * s.dt;\n    // Incitation à regarder et se diriger vers la cible (ahead proche de 1)\n    r += s.target.ahead * 1.0 * s.dt;\n    // Pénalité si la créature s'éloigne de la cible\n    r -= Math.max(0, -s.target.distance) * 0.5 * s.dt;\n  }\n  // Encourager la posture verticale\n  let posture = s.upright > 0.5 ? 0.2 : -0.5;\n  r += posture * s.dt;\n  \n  return {\n    progres_cible: s.target ? s.target.ahead * 1.0 * s.dt : 0,\n    vitesse_avant: s.forward * 2.0 * s.dt,\n    posture: posture * s.dt\n  };\n}",
+   "scoreCode": "function score(m) { return m.targetsReached * 10 - m.finalTargetDistance; }",
+   "threshold": 8.0,
+   "score": 7.409866231454156,
+   "success": false,
+   "tries": 2,
+   "metrics": {
+    "distanceX": 5.609,
+    "distanceZ": 1.777,
+    "meanSpeed": 0.701,
+    "maxHeight": 0.583,
+    "meanHeight": 0.27,
+    "fallenFrac": 0,
+    "airborneFrac": 0,
+    "meanEffort": 0.62,
+    "totalTurn": 0.238,
+    "broken": false
+   },
+   "genome": {
+    "freq": 3,
+    "spine": [
+     {
+      "len": 0.5,
+      "rad": 0.18,
+      "joint": [
+       {
+        "amp": 0.20987,
+        "phase": 0.91007,
+        "off": -0.18479,
+        "turn": 0.90153
+       },
+       {
+        "amp": 0.79331,
+        "phase": 0.47226,
+        "off": -0.05751,
+        "turn": -0.13928
+       }
+      ]
+     },
+     {
+      "len": 0.4,
+      "rad": 0.16,
+      "joint": [
+       {
+        "amp": 0.06554,
+        "phase": 0.02556,
+        "off": 0.01284,
+        "turn": -0.40727
+       },
+       {
+        "amp": 0.02757,
+        "phase": 0.75224,
+        "off": -0.28304,
+        "turn": -0.20817
+       }
+      ]
+     }
+    ],
+    "limbs": [
+     {
+      "seg": 0,
+      "pos": 0.5,
+      "azimuth": 1.8,
+      "mirror": true,
+      "mirrorPhase": 0.59462,
+      "links": [
+       {
+        "len": 0.35,
+        "rad": 0.07,
+        "pitch": 0.2,
+        "splay": 0.5,
+        "joint": [
+         {
+          "amp": 0.7328,
+          "phase": 0.9859,
+          "off": -0.25746,
+          "turn": 0.71861
+         },
+         {
+          "amp": 0.50548,
+          "phase": 0.28455,
+          "off": -0.01779,
+          "turn": -1.8728
+         }
+        ]
+       },
+       {
+        "len": 0.35,
+        "rad": 0.05,
+        "pitch": 0.55,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.82762,
+          "phase": 0.12499,
+          "off": 0.08605,
+          "turn": 0.82876
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 1,
+      "pos": -0.4,
+      "azimuth": 2,
+      "mirror": true,
+      "mirrorPhase": 0.52217,
+      "links": [
+       {
+        "len": 0.35,
+        "rad": 0.07,
+        "pitch": -0.2,
+        "splay": 0.6,
+        "joint": [
+         {
+          "amp": 0.98951,
+          "phase": 0.49132,
+          "off": 0.26208,
+          "turn": -0.27735
+         },
+         {
+          "amp": 0.36803,
+          "phase": 0.03756,
+          "off": -0.10271,
+          "turn": 0.17442
+         }
+        ]
+       },
+       {
+        "len": 0.35,
+        "rad": 0.05,
+        "pitch": 0.15,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.7405,
+          "phase": 0.83186,
+          "off": 0.34926,
+          "turn": 1.27873
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 0,
+      "pos": 1,
+      "azimuth": 0.2,
+      "mirror": false,
+      "mirrorPhase": 0.14958,
+      "links": [
+       {
+        "len": 0.3,
+        "rad": 0.1,
+        "pitch": 1.3708,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.11447,
+          "phase": 0.99904,
+          "off": 0.50278,
+          "turn": 0.51779
+         },
+         {
+          "amp": 0,
+          "phase": 0.25677,
+          "off": -0.21177,
+          "turn": -0.0788
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "Marche avec obstacles balistiques",
+   "description": "Avancer tout en subissant de légers projectiles lancés périodiquement.",
+   "why": "Fait suite à la marche fondamentale en introduisant une perturbation externe modérée pour tester la robustesse de la locomotion.",
+   "interest": "Cette tâche introduit une perturbation externe dynamique (projectiles) absente des essais précédents, représentant un nouveau défi d'adaptation robuste.",
+   "mode": "run",
+   "parent": "Marche avant fondamentale",
+   "scenario": "function scenario(s, api) { if (s.step > 30 && s.step % 120 === 0) { api.throwBall([s.x + 5, 0.4, s.z + (api.random() - 0.5) * 2], [-4, 0.5, 0], 0.2, 2); } }",
+   "reward": "function reward(s, prev) { return s.forward; }",
+   "scoreCode": "function score(m) { return m.distanceX; }",
+   "threshold": 4.0,
+   "score": 7.705004861406197,
+   "success": true,
+   "tries": 1,
+   "metrics": {
+    "distanceX": 7.705,
+    "distanceZ": -1.91,
+    "meanSpeed": 0.963,
+    "maxHeight": 0.582,
+    "meanHeight": 0.312,
+    "fallenFrac": 0,
+    "airborneFrac": 0.004,
+    "meanEffort": 0.602,
+    "totalTurn": 0.347,
+    "broken": false
+   },
+   "genome": {
+    "freq": 3,
+    "spine": [
+     {
+      "len": 0.5,
+      "rad": 0.18,
+      "joint": [
+       {
+        "amp": 0.24558,
+        "phase": 0.91007,
+        "off": -0.18479,
+        "turn": 0.90153
+       },
+       {
+        "amp": 0.79331,
+        "phase": 0.47521,
+        "off": -0.05751,
+        "turn": -0.13928
+       }
+      ]
+     },
+     {
+      "len": 0.4,
+      "rad": 0.16,
+      "joint": [
+       {
+        "amp": 0.05431,
+        "phase": 0.03004,
+        "off": 0.0318,
+        "turn": -0.32891
+       },
+       {
+        "amp": 0.02757,
+        "phase": 0.68228,
+        "off": -0.28304,
+        "turn": -0.53972
+       }
+      ]
+     }
+    ],
+    "limbs": [
+     {
+      "seg": 0,
+      "pos": 0.5,
+      "azimuth": 1.8,
+      "mirror": true,
+      "mirrorPhase": 0.66612,
+      "links": [
+       {
+        "len": 0.35,
+        "rad": 0.07,
+        "pitch": 0.2,
+        "splay": 0.5,
+        "joint": [
+         {
+          "amp": 0.61918,
+          "phase": 0.0109,
+          "off": -0.25746,
+          "turn": 0.71861
+         },
+         {
+          "amp": 0.50548,
+          "phase": 0.35168,
+          "off": -0.01779,
+          "turn": -1.8728
+         }
+        ]
+       },
+       {
+        "len": 0.35,
+        "rad": 0.05,
+        "pitch": 0.55,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.88028,
+          "phase": 0.12499,
+          "off": 0.1007,
+          "turn": 0.89043
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 1,
+      "pos": -0.4,
+      "azimuth": 2,
+      "mirror": true,
+      "mirrorPhase": 0.52217,
+      "links": [
+       {
+        "len": 0.35,
+        "rad": 0.07,
+        "pitch": -0.2,
+        "splay": 0.6,
+        "joint": [
+         {
+          "amp": 0.93204,
+          "phase": 0.45716,
+          "off": 0.26208,
+          "turn": -0.27735
+         },
+         {
+          "amp": 0.26172,
+          "phase": 0.03756,
+          "off": -0.10271,
+          "turn": 0.25664
+         }
+        ]
+       },
+       {
+        "len": 0.35,
+        "rad": 0.05,
+        "pitch": 0.15,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.7405,
+          "phase": 0.89524,
+          "off": 0.39986,
+          "turn": 0.81563
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "seg": 0,
+      "pos": 1,
+      "azimuth": 0.2,
+      "mirror": false,
+      "mirrorPhase": 0.14958,
+      "links": [
+       {
+        "len": 0.3,
+        "rad": 0.1,
+        "pitch": 1.3708,
+        "splay": 0,
+        "joint": [
+         {
+          "amp": 0.11447,
+          "phase": 0.99904,
+          "off": 0.50278,
+          "turn": 0.61778
+         },
+         {
+          "amp": 0,
+          "phase": 0.07532,
+          "off": -0.1366,
+          "turn": -0.1987
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "learned": 2,
+ "llm": {
+  "calls": 14,
+  "cached": 0,
+  "prompt_tokens": 21361,
+  "completion_tokens": 3253,
+  "seconds": 451.8,
+  "by_task": {
+   "curriculum": 12,
+   "reward": 2
+  }
+ },
+ "seconds": 480.1
+}

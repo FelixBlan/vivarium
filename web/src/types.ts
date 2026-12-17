@@ -60,7 +60,7 @@ export interface ArenaLike {
 export type ArenaClass = new (options: ArenaOptions) => ArenaLike;
 
 export interface ArchiveEntry { genome: Genome; fitness: number; cell: number }
-export interface Grid { nx: number; ny: number; xLabel: string; yLabel: string; auto?: boolean }
+export interface Grid { nx: number; ny: number; xLabel: string; yLabel: string; minMass?: number; maxMass?: number; auto?: boolean }
 
 export interface EvolutionLike {
   step(): ArchiveEntry & { accepted: boolean };
@@ -102,6 +102,11 @@ export interface TrainingFile {
   chase: { steps: number; reward: number; speed: number }[];
   sumo: { steps: number; winRate: number }[];
   demo?: boolean;
+}
+
+export interface UniversalFile {
+  policy: unknown;
+  known: { id: string; evolvedSpeed: number; expertSpeed: number; universalSpeed: number; universalFalls: number }[];
 }
 
 export interface LeagueFile { ids: string[]; elo: number[]; wins: (number | null)[][]; demo?: boolean }

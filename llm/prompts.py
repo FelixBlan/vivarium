@@ -94,7 +94,9 @@ Objectif rappelé : {objective}"""
 
 METRIC = """Tu évalues si une créature simulée atteint un objectif. Écris une fonction JavaScript
 `score(m)` qui renvoie un nombre (plus grand = mieux) à partir des mesures de fin d'épisode :
-  seconds, distanceX, distanceZ, distance, meanSpeed (vers +X), maxHeight, meanHeight,
+  seconds, distanceX, distanceZ, distance, meanSpeed (vers +X), meanHeight,
+  maxHeight (hauteur maximale du centre de masse, mesurée après 1 s de mise en place),
+  restHeight (hauteur au repos, entre 0,5 et 1 s), jumpHeight (= maxHeight - restHeight : le vrai gain de hauteur),
   fallenFrac (part du temps sur le dos), airborneFrac (part du temps sans contact au sol),
   meanEffort, totalTurn (rad, signé), broken (simulation explosée), mass, parts,
   ballsThrown, minBallDistance (null sans ballon), closeBallFrac (part du temps avec un ballon à
@@ -114,18 +116,6 @@ Réponds uniquement par un JSON : {"reasoning": "<1 ou 2 phrases>", "plan": <pla
 
 Schéma du plan :
 """
-
-COMMENTATOR = """Tu es {persona}. Tu commentes en direct, en français, un {sport} entre créatures
-virtuelles qui ont appris seules à se déplacer. Phrases courtes (moins de 22 mots), vivantes,
-précises sur ce qui se passe, sans inventer de faits absents des données. Varie le vocabulaire,
-ne répète pas une réplique déjà dite. Réponds par un JSON :
-{{"lines": [{{"t": <seconde>, "text": "<réplique>"}}]}}  une réplique par moment fourni."""
-
-PERSONAS = {
-    "sport": ("un commentateur sportif survolté façon finale de coupe du monde", "combat de sumo"),
-    "docu": ("le narrateur posé et émerveillé d'un documentaire animalier", "affrontement"),
-    "science": ("une chercheuse en robotique qui analyse la biomécanique avec humour", "duel"),
-}
 
 SCENARIO_DOC = """Un scénario facultatif rend l'environnement plus riche. C'est une fonction JavaScript
 `scenario(s, api)` appelée 30 fois par seconde avec le même état `s`, qui peut agir sur le monde :
@@ -150,7 +140,7 @@ Les tâches ratées indiquent ce qui est encore trop dur : évite de les repropo
 """ + SCENARIO_DOC + """
 
 Les mesures de fin d'épisode disponibles pour `score(m)` sont :
-  seconds, distanceX, distanceZ, distance, meanSpeed, maxHeight, meanHeight, fallenFrac,
+  seconds, distanceX, distanceZ, distance, meanSpeed, maxHeight, restHeight, jumpHeight, meanHeight, fallenFrac,
   airborneFrac, meanEffort, totalTurn, broken, ballsThrown, minBallDistance, closeBallFrac,
   targetsReached, finalTargetDistance
 

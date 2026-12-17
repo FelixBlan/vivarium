@@ -29,10 +29,9 @@ Le serveur retire les types à la volée : aucune étape de compilation.
 Elles parlent au serveur de `llm/` (`npm run llm`, port 8765 ; sans clé : `npm run llm -- --provider mock serve` ; autre adresse : `?llm=http://hôte:port`).
 
 - **Décrire une créature** (barre en haut de l'arène, ou Atelier) : une phrase devient une créature jouable qui apparaît aussitôt dans l'arène.
-- **Commentateur** : le serveur rejoue le même match (moteur déterministe, même graine) et ses répliques s'affichent en sous-titres au bon moment. Trois tons : sport, documentaire, scientifique.
 - **Eureka** (Atelier) : le modèle écrit le juge et les fonctions de récompense, les corrige par réflexion ; la page montre le journal en direct, le score par itération face à la récompense humaine, les composantes et le code.
 
-Si le serveur est arrêté, la page le signale, désactive ces fonctions et un commentateur à règles prend le relais : tout le reste fonctionne.
+Si le serveur est arrêté, la page le signale et désactive ces fonctions : tout le reste fonctionne.
 
 Raccourcis : `/` décrire une créature, `Espace` pause, `R` relancer, `B` ballon, `P` photo, `C` caméra, `1` à `4` pages.
 
@@ -45,7 +44,6 @@ web/
 └── src/
     ├── app.ts          interface et boucle principale (pas fixe de 1/60 s)
     ├── studio.ts       Atelier : création par la parole, Eureka
-    ├── commentary.ts   sous-titres du commentateur (LLM ou règles)
     ├── llm.ts          client de l'API LLM, avec repli si le serveur est absent
     ├── renderer.ts     WebGL2 : capsules instanciées, carte d'ombre, sol, ciel, tone mapping
     ├── scene.ts        état du cœur -> instances, caméra, sélection au rayon, traces, poussière

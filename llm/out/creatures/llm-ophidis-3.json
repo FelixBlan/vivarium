@@ -1,0 +1,312 @@
+{
+ "id": "llm-ophidis-3",
+ "name": "Ophidis",
+ "description": "Un lézard serpentin doté d'un corps très allongé et de pattes réduites. Il avance en ondulant son torse au sol tout en s'aidant d'une longue queue pour maintenir son impulsion.",
+ "prompt": "un lézard serpentin avec une longue queue",
+ "task": {
+  "mode": "run",
+  "objective": "Ramper et courir vers l'avant en exploitant l'ondulation du corps et l'appui des petites pattes."
+ },
+ "plan": {
+  "name": "Ophidis",
+  "description": "Un lézard serpentin doté d'un corps très allongé et de pattes réduites. Il avance en ondulant son torse au sol tout en s'aidant d'une longue queue pour maintenir son impulsion.",
+  "rhythm_hz": 2.0,
+  "torso": [
+   {
+    "length": 0.45,
+    "radius": 0.09,
+    "flex": 0.5
+   },
+   {
+    "length": 0.45,
+    "radius": 0.09,
+    "flex": 0.5
+   },
+   {
+    "length": 0.45,
+    "radius": 0.08,
+    "flex": 0.4
+   }
+  ],
+  "limbs": [
+   {
+    "type": "leg_pair",
+    "segment": 0,
+    "position": 0.5,
+    "spread": 0.8,
+    "splay": 0.4,
+    "tilt": 0.0,
+    "gait_offset": 0.5,
+    "links": [
+     {
+      "length": 0.22,
+      "radius": 0.04,
+      "swing": 0.8,
+      "lift": 0.3,
+      "phase": 0.0
+     },
+     {
+      "length": 0.2,
+      "radius": 0.035,
+      "swing": 0.5,
+      "lift": 0.4,
+      "phase": 0.25
+     }
+    ]
+   },
+   {
+    "type": "leg_pair",
+    "segment": 2,
+    "position": -0.3,
+    "spread": 0.8,
+    "splay": 0.4,
+    "tilt": 0.0,
+    "gait_offset": 0.5,
+    "links": [
+     {
+      "length": 0.22,
+      "radius": 0.04,
+      "swing": 0.8,
+      "lift": 0.3,
+      "phase": 0.5
+     },
+     {
+      "length": 0.2,
+      "radius": 0.035,
+      "swing": 0.5,
+      "lift": 0.4,
+      "phase": 0.75
+     }
+    ]
+   },
+   {
+    "type": "tail",
+    "segment": 2,
+    "position": -1.0,
+    "spread": 0.0,
+    "splay": 0.0,
+    "tilt": -0.2,
+    "gait_offset": 0.0,
+    "links": [
+     {
+      "length": 0.5,
+      "radius": 0.06,
+      "swing": 0.9,
+      "lift": 0.2,
+      "phase": 0.25
+     },
+     {
+      "length": 0.5,
+      "radius": 0.04,
+      "swing": 1.1,
+      "lift": 0.2,
+      "phase": 0.5
+     }
+    ]
+   }
+  ]
+ },
+ "genome": {
+  "freq": 2.0,
+  "spine": [
+   {
+    "len": 0.45,
+    "rad": 0.09,
+    "joint": [
+     {
+      "amp": 0.5,
+      "phase": 0.0,
+      "off": 0.0,
+      "turn": 0.3
+     },
+     {
+      "amp": 0.25,
+      "phase": 0.25,
+      "off": 0.0,
+      "turn": 0.0
+     }
+    ]
+   },
+   {
+    "len": 0.45,
+    "rad": 0.09,
+    "joint": [
+     {
+      "amp": 0.5,
+      "phase": 0.15,
+      "off": 0.0,
+      "turn": 0.3
+     },
+     {
+      "amp": 0.25,
+      "phase": 0.4,
+      "off": 0.0,
+      "turn": 0.0
+     }
+    ]
+   },
+   {
+    "len": 0.45,
+    "rad": 0.08,
+    "joint": [
+     {
+      "amp": 0.4,
+      "phase": 0.3,
+      "off": 0.0,
+      "turn": 0.3
+     },
+     {
+      "amp": 0.2,
+      "phase": 0.55,
+      "off": 0.0,
+      "turn": 0.0
+     }
+    ]
+   }
+  ],
+  "limbs": [
+   {
+    "seg": 0,
+    "pos": 0.5,
+    "azimuth": 0.8,
+    "mirror": true,
+    "mirrorPhase": 0.5,
+    "links": [
+     {
+      "len": 0.22,
+      "rad": 0.04,
+      "pitch": 0.0,
+      "splay": 0.4,
+      "joint": [
+       {
+        "amp": 0.8,
+        "phase": 0.0,
+        "off": 0.0,
+        "turn": 0.4
+       },
+       {
+        "amp": 0.3,
+        "phase": 0.25,
+        "off": 0.0,
+        "turn": 0.0
+       }
+      ]
+     },
+     {
+      "len": 0.2,
+      "rad": 0.035,
+      "pitch": 0.35,
+      "splay": 0.0,
+      "joint": [
+       {
+        "amp": 0.5,
+        "phase": 0.25,
+        "off": 0.0,
+        "turn": 0.4
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "seg": 2,
+    "pos": -0.3,
+    "azimuth": 0.8,
+    "mirror": true,
+    "mirrorPhase": 0.5,
+    "links": [
+     {
+      "len": 0.22,
+      "rad": 0.04,
+      "pitch": 0.0,
+      "splay": 0.4,
+      "joint": [
+       {
+        "amp": 0.8,
+        "phase": 0.5,
+        "off": 0.0,
+        "turn": 0.4
+       },
+       {
+        "amp": 0.3,
+        "phase": 0.75,
+        "off": 0.0,
+        "turn": 0.0
+       }
+      ]
+     },
+     {
+      "len": 0.2,
+      "rad": 0.035,
+      "pitch": 0.35,
+      "splay": 0.0,
+      "joint": [
+       {
+        "amp": 0.5,
+        "phase": 0.75,
+        "off": 0.0,
+        "turn": 0.4
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "seg": 2,
+    "pos": -1.0,
+    "azimuth": 0.2,
+    "mirror": false,
+    "mirrorPhase": 0.0,
+    "links": [
+     {
+      "len": 0.5,
+      "rad": 0.06,
+      "pitch": -1.7708,
+      "splay": 0.0,
+      "joint": [
+       {
+        "amp": 0.9,
+        "phase": 0.25,
+        "off": 0.0,
+        "turn": 0.2
+       },
+       {
+        "amp": 0.2,
+        "phase": 0.5,
+        "off": 0.0,
+        "turn": 0.0
+       }
+      ]
+     },
+     {
+      "len": 0.5,
+      "rad": 0.04,
+      "pitch": -1.7708,
+      "splay": 0.0,
+      "joint": [
+       {
+        "amp": 1.1,
+        "phase": 0.5,
+        "off": 0.0,
+        "turn": 0.2
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "policies": {},
+ "stats": {
+  "mass": 58.84,
+  "parts": 13,
+  "limbs": 5,
+  "runSpeedBefore": -1,
+  "runSpeed": -1,
+  "repairs": 0,
+  "warnings": [
+   "limbs[2].spread=0 ramené dans [0.2, 2.6]"
+  ]
+ },
+ "model": "gemini-3.5-flash"
+}

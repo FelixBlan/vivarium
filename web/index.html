@@ -40,6 +40,10 @@
             <button data-mode="sumo" title="Deux créatures, un ring">Sumo</button>
           </div>
           <p class="mode-help" id="mode-help"></p>
+          <div id="universal" class="hidden">
+            <label class="check"><input type="checkbox" id="universal-brain"> Cerveau universel</label>
+            <p class="hint" id="universal-note"></p>
+          </div>
         </section>
 
         <section class="roster-block">
@@ -63,15 +67,6 @@
           <label class="check"><input type="checkbox" id="auto-target" checked> La cible bouge toute seule</label>
         </section>
 
-        <section>
-          <h3>Commentaire</h3>
-          <div class="comment-row">
-            <label class="check"><input type="checkbox" id="comment-on" checked> Activé</label>
-            <select id="comment-style" title="Ton du commentateur">
-              <option value="sport">Ton sportif</option><option value="docu">Ton documentaire</option><option value="science">Ton scientifique</option>
-            </select>
-          </div>
-        </section>
       </aside>
 
       <div class="center">
@@ -100,8 +95,6 @@
             <b>contre</b>
             <div class="fighter b"><span id="vs-b">—</span><div class="ringbar"><i id="vs-b-bar"></i></div></div>
           </div>
-
-          <div class="subtitles hidden" id="subtitles"><span class="sub-source">Commentaire</span><p class="sub-text"></p></div>
 
           <div class="banner hidden" id="banner">
             <div class="banner-title" id="banner-title"></div>

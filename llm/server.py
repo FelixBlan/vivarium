@@ -3,8 +3,6 @@
   GET  /api/health                     fournisseur, modèle, compteurs d'appels
   GET  /api/creatures                  créatures dessinées par le LLM (llm/out/creatures)
   POST /api/design      {prompt, tune?}                          -> créature (format data/creatures)
-  POST /api/commentary  {creatures:[c,c], mode?, seed?, seconds?, style?}  -> répliques horodatées
-  POST /api/live        {frames, creatures, mode?, style?, said?}          -> une réplique ou null
   POST /api/eureka      {objective, creature?, mode?, iterations?, samples?, evaluations?} -> {job}
   GET  /api/jobs/<id>                  état d'un travail long (journal + résultat)
 
@@ -20,7 +18,6 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
-from .commentator import commentate, live_line
 from .config import OUT_DIR, Settings
 from .designer import design, save_creature
 from .providers import make_llm
@@ -91,13 +88,6 @@ class App:
             creature = design(prompt, self.llm, self.sim, tune=int(body.get("tune", 100)), seed=int(body.get("seed", 1)), log=lambda m: None)
             save_creature(creature)
             return creature
-        if path == "/api/commentary":
-            creatures = body["creatures"]
-            match = self.sim.match(creatures, mode=body.get("mode", "sumo"), seed=int(body.get("seed", 1)), seconds=float(body.get("seconds", 30)))
-            return commentate(match, self.llm, style=body.get("style", "sport"))
-        if path == "/api/live":
-            return {"line": live_line(body["frames"], body["creatures"], body.get("mode", "sumo"), self.llm,
-                                      style=body.get("style", "sport"), said=body.get("said"))}
         if path == "/api/eureka":
             if not body.get("objective"):
                 raise ValueError("objective manquant")

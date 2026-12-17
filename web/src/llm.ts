@@ -20,8 +20,6 @@ export interface DesignedCreature extends CreatureJson {
   model?: string;
 }
 
-export interface CommentaryLine { t: number; text: string; kind: string }
-export interface Commentary { lines: CommentaryLine[]; winner: number | null; source?: string; seconds?: number }
 
 export interface EurekaCandidate { label: string; score: number | null; error: string | null; code: string; components?: Record<string, number> }
 export interface EurekaReport {
@@ -30,7 +28,7 @@ export interface EurekaReport {
   model: string;
   settings: { iterations: number; samples: number; evaluations: number };
   metric: string;
-  baseline: { code: string; score: number; metrics: Record<string, number | boolean> };
+  baseline: { code: string; score: number | null; metrics: Record<string, number | boolean> };
   iterations: { iteration: number; scores: (number | null)[]; best: number | null }[];
   best: { label: string; code: string; explanation?: string; score: number | null; metrics: Record<string, number | boolean>; components: Record<string, number> } | null;
   creature: { name: string; genome: Genome; policies: Record<string, unknown> } | null;
@@ -40,6 +38,13 @@ export interface EurekaReport {
 export interface Job { id: string; status: 'running' | 'done' | 'failed'; log: string[]; result: EurekaReport | null; error: string | null }
 
 export const llmState: { online: boolean; health: Health | null } = { online: false, health: null };
+
+// Python écrit NaN et Infinity tels quels, ce que JSON interdit : on les lit comme null.
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text.replace(/"(?:[^"\\]|\\.)*"|-?Infinity|NaN/g, m => (m[0] === '"' ? m : 'null')));
+  } catch { return null; }
+}
 
 async function call<T>(path: string, body?: unknown, timeoutMs = 120_000): Promise<T> {
   const ctrl = new AbortController();
@@ -51,8 +56,9 @@ async function call<T>(path: string, body?: unknown, timeoutMs = 120_000): Promi
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: ctrl.signal,
     });
-    const data = await res.json().catch(() => ({})) as T & { error?: string };
-    if (!res.ok) throw new Error(data.error || `erreur ${res.status}`);
+    const data = parseJson(await res.text()) as (T & { error?: string }) | null;
+    if (!res.ok) throw new Error(data?.error || `erreur ${res.status}`);
+    if (data === null) throw new Error('réponse illisible du serveur');
     return data;
   } catch (err) {
     if ((err as Error).name === 'AbortError') throw new Error('le modèle met trop de temps à répondre');
@@ -75,8 +81,6 @@ export async function checkHealth(): Promise<boolean> {
 
 export const listDesigned = () => call<{ creatures: DesignedCreature[] }>('/api/creatures', undefined, 5000).then(r => r.creatures);
 export const design = (prompt: string) => call<DesignedCreature>('/api/design', { prompt, tune: 100 }, 240_000);
-export const commentary = (creatures: CreatureJson[], mode: Mode, seed: number, style: string, seconds = 45) =>
-  call<Commentary>('/api/commentary', { creatures, mode, seed, style, seconds }, 120_000);
 export const startEureka = (body: { objective: string; creature?: CreatureJson; mode: Mode; iterations: number; samples: number; evaluations: number }) =>
   call<{ job: string }>('/api/eureka', body, 20_000).then(r => r.job);
 export const getJob = (id: string) => call<Job>(`/api/jobs/${encodeURIComponent(id)}`, undefined, 10_000);

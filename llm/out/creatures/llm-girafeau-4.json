@@ -1,0 +1,266 @@
+{
+ "id": "llm-girafeau-4",
+ "name": "Girafeau",
+ "description": "Une girafe miniature avec un long cou dressé et un petit corps haut sur pattes. Elle se déplace d'un pas rythmé et balancé.",
+ "prompt": "une girafe miniature au long cou",
+ "task": {
+  "mode": "run",
+  "objective": "Courir le plus vite possible vers +X tout en maintenant le cou redressé pour conserver son équilibre."
+ },
+ "plan": {
+  "name": "Girafeau",
+  "description": "Une girafe miniature avec un long cou dressé et un petit corps haut sur pattes. Elle se déplace d'un pas rythmé et balancé.",
+  "rhythm_hz": 1.4,
+  "torso": [
+   {
+    "length": 0.4,
+    "radius": 0.12,
+    "flex": 0.1
+   }
+  ],
+  "limbs": [
+   {
+    "type": "neck",
+    "segment": 0,
+    "position": 0.8,
+    "spread": 0.0,
+    "splay": 0.0,
+    "tilt": 0.8,
+    "gait_offset": 0.0,
+    "links": [
+     {
+      "length": 0.35,
+      "radius": 0.06,
+      "swing": 0.2,
+      "lift": 0.1,
+      "phase": 0.0
+     },
+     {
+      "length": 0.3,
+      "radius": 0.05,
+      "swing": 0.1,
+      "lift": 0.1,
+      "phase": 0.1
+     }
+    ]
+   },
+   {
+    "type": "leg_pair",
+    "segment": 0,
+    "position": 0.6,
+    "spread": 0.4,
+    "splay": 0.1,
+    "tilt": -0.1,
+    "gait_offset": 0.5,
+    "links": [
+     {
+      "length": 0.35,
+      "radius": 0.045,
+      "swing": 0.5,
+      "lift": 0.4,
+      "phase": 0.0
+     },
+     {
+      "length": 0.35,
+      "radius": 0.038,
+      "swing": 0.6,
+      "lift": 0.3,
+      "phase": 0.25
+     }
+    ]
+   },
+   {
+    "type": "leg_pair",
+    "segment": 0,
+    "position": -0.6,
+    "spread": 0.4,
+    "splay": 0.1,
+    "tilt": -0.1,
+    "gait_offset": 0.5,
+    "links": [
+     {
+      "length": 0.35,
+      "radius": 0.045,
+      "swing": 0.5,
+      "lift": 0.4,
+      "phase": 0.5
+     },
+     {
+      "length": 0.35,
+      "radius": 0.038,
+      "swing": 0.6,
+      "lift": 0.3,
+      "phase": 0.75
+     }
+    ]
+   }
+  ]
+ },
+ "genome": {
+  "freq": 1.4,
+  "spine": [
+   {
+    "len": 0.4,
+    "rad": 0.12,
+    "joint": [
+     {
+      "amp": 0.1,
+      "phase": 0.0,
+      "off": 0.0,
+      "turn": 0.3
+     },
+     {
+      "amp": 0.05,
+      "phase": 0.25,
+      "off": 0.0,
+      "turn": 0.0
+     }
+    ]
+   }
+  ],
+  "limbs": [
+   {
+    "seg": 0,
+    "pos": 0.8,
+    "azimuth": 0.2,
+    "mirror": false,
+    "mirrorPhase": 0.0,
+    "links": [
+     {
+      "len": 0.35,
+      "rad": 0.06,
+      "pitch": 2.3708,
+      "splay": 0.0,
+      "joint": [
+       {
+        "amp": 0.2,
+        "phase": 0.0,
+        "off": 0.0,
+        "turn": 0.2
+       },
+       {
+        "amp": 0.1,
+        "phase": 0.25,
+        "off": 0.0,
+        "turn": 0.0
+       }
+      ]
+     },
+     {
+      "len": 0.3,
+      "rad": 0.05,
+      "pitch": 2.3708,
+      "splay": 0.0,
+      "joint": [
+       {
+        "amp": 0.1,
+        "phase": 0.1,
+        "off": 0.0,
+        "turn": 0.2
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "seg": 0,
+    "pos": 0.6,
+    "azimuth": 0.4,
+    "mirror": true,
+    "mirrorPhase": 0.5,
+    "links": [
+     {
+      "len": 0.35,
+      "rad": 0.045,
+      "pitch": -0.1,
+      "splay": 0.1,
+      "joint": [
+       {
+        "amp": 0.5,
+        "phase": 0.0,
+        "off": 0.0,
+        "turn": 0.4
+       },
+       {
+        "amp": 0.4,
+        "phase": 0.25,
+        "off": 0.0,
+        "turn": 0.0
+       }
+      ]
+     },
+     {
+      "len": 0.35,
+      "rad": 0.038,
+      "pitch": 0.25,
+      "splay": 0.0,
+      "joint": [
+       {
+        "amp": 0.6,
+        "phase": 0.25,
+        "off": 0.0,
+        "turn": 0.4
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "seg": 0,
+    "pos": -0.6,
+    "azimuth": 0.4,
+    "mirror": true,
+    "mirrorPhase": 0.5,
+    "links": [
+     {
+      "len": 0.35,
+      "rad": 0.045,
+      "pitch": -0.1,
+      "splay": 0.1,
+      "joint": [
+       {
+        "amp": 0.5,
+        "phase": 0.5,
+        "off": 0.0,
+        "turn": 0.4
+       },
+       {
+        "amp": 0.4,
+        "phase": 0.75,
+        "off": 0.0,
+        "turn": 0.0
+       }
+      ]
+     },
+     {
+      "len": 0.35,
+      "rad": 0.038,
+      "pitch": 0.25,
+      "splay": 0.0,
+      "joint": [
+       {
+        "amp": 0.6,
+        "phase": 0.75,
+        "off": 0.0,
+        "turn": 0.4
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "policies": {},
+ "stats": {
+  "mass": 50.78,
+  "parts": 11,
+  "limbs": 5,
+  "runSpeedBefore": -0.035,
+  "runSpeed": -0.035,
+  "repairs": 0,
+  "warnings": [
+   "limbs[0].spread=0 ramené dans [0.2, 2.6]"
+  ]
+ },
+ "model": "gemini-3.5-flash"
+}

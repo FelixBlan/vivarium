@@ -1,0 +1,250 @@
+{
+ "id": "llm-arachnida-veloce-2",
+ "name": "Arachnida-Veloce",
+ "description": "Une araignée au corps très compact dotée de huit longues pattes fines. Sa démarche rapide utilise des foulées amples et synchronisées.",
+ "prompt": "une araignée rapide aux longues pattes",
+ "task": {
+  "mode": "run",
+  "objective": "Courir le plus rapidement possible en ligne droite vers +X grâce à la coordination fluide des 8 pattes."
+ },
+ "plan": {
+  "name": "Arachnida-Veloce",
+  "description": "Une araignée au corps très compact dotée de huit longues pattes fines. Sa démarche rapide utilise des foulées amples et synchronisées.",
+  "rhythm_hz": 2.2,
+  "torso": [
+   {
+    "length": 0.25,
+    "radius": 0.15,
+    "flex": 0.1
+   }
+  ],
+  "limbs": [
+   {
+    "type": "leg_pair",
+    "segment": 0,
+    "position": 0.8,
+    "spread": 1.2,
+    "splay": 0.6,
+    "tilt": 0.3,
+    "gait_offset": 0.5,
+    "links": [
+     {
+      "length": 0.55,
+      "radius": 0.04,
+      "swing": 0.7,
+      "lift": 0.5,
+      "phase": 0.0
+     }
+    ]
+   },
+   {
+    "type": "leg_pair",
+    "segment": 0,
+    "position": 0.3,
+    "spread": 1.4,
+    "splay": 0.2,
+    "tilt": 0.1,
+    "gait_offset": 0.5,
+    "links": [
+     {
+      "length": 0.55,
+      "radius": 0.04,
+      "swing": 0.7,
+      "lift": 0.5,
+      "phase": 0.25
+     }
+    ]
+   },
+   {
+    "type": "leg_pair",
+    "segment": 0,
+    "position": -0.3,
+    "spread": 1.4,
+    "splay": -0.2,
+    "tilt": -0.1,
+    "gait_offset": 0.5,
+    "links": [
+     {
+      "length": 0.55,
+      "radius": 0.04,
+      "swing": 0.7,
+      "lift": 0.5,
+      "phase": 0.5
+     }
+    ]
+   },
+   {
+    "type": "leg_pair",
+    "segment": 0,
+    "position": -0.8,
+    "spread": 1.2,
+    "splay": -0.6,
+    "tilt": -0.3,
+    "gait_offset": 0.5,
+    "links": [
+     {
+      "length": 0.55,
+      "radius": 0.04,
+      "swing": 0.7,
+      "lift": 0.5,
+      "phase": 0.75
+     }
+    ]
+   }
+  ]
+ },
+ "genome": {
+  "freq": 2.4574,
+  "spine": [
+   {
+    "len": 0.25,
+    "rad": 0.15,
+    "joint": [
+     {
+      "amp": 0.05479,
+      "phase": 0.83705,
+      "off": -0.18042,
+      "turn": 0.93903
+     },
+     {
+      "amp": 0.05254,
+      "phase": 0.26634,
+      "off": -0.17031,
+      "turn": -0.40752
+     }
+    ]
+   }
+  ],
+  "limbs": [
+   {
+    "seg": 0,
+    "pos": 0.8,
+    "azimuth": 1.2,
+    "mirror": true,
+    "mirrorPhase": 0.55153,
+    "links": [
+     {
+      "len": 0.55,
+      "rad": 0.04,
+      "pitch": 0.3,
+      "splay": 0.6,
+      "joint": [
+       {
+        "amp": 0.08398,
+        "phase": 0.38518,
+        "off": 0.03266,
+        "turn": 2
+       },
+       {
+        "amp": 1.02537,
+        "phase": 0.75529,
+        "off": -1,
+        "turn": -0.55042
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "seg": 0,
+    "pos": 0.3,
+    "azimuth": 1.4,
+    "mirror": true,
+    "mirrorPhase": 0.01587,
+    "links": [
+     {
+      "len": 0.55,
+      "rad": 0.04,
+      "pitch": 0.1,
+      "splay": 0.2,
+      "joint": [
+       {
+        "amp": 1.05023,
+        "phase": 0.0623,
+        "off": -0.56045,
+        "turn": 1.28221
+       },
+       {
+        "amp": 0.42263,
+        "phase": 0.75169,
+        "off": -0.61352,
+        "turn": -0.07109
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "seg": 0,
+    "pos": -0.3,
+    "azimuth": 1.4,
+    "mirror": true,
+    "mirrorPhase": 0.52455,
+    "links": [
+     {
+      "len": 0.55,
+      "rad": 0.04,
+      "pitch": -0.1,
+      "splay": -0.2,
+      "joint": [
+       {
+        "amp": 0.39501,
+        "phase": 0.40459,
+        "off": -1,
+        "turn": 0.85706
+       },
+       {
+        "amp": 0.07586,
+        "phase": 0.08292,
+        "off": -0.74084,
+        "turn": -1.16791
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "seg": 0,
+    "pos": -0.8,
+    "azimuth": 1.2,
+    "mirror": true,
+    "mirrorPhase": 0.53754,
+    "links": [
+     {
+      "len": 0.55,
+      "rad": 0.04,
+      "pitch": -0.3,
+      "splay": -0.5,
+      "joint": [
+       {
+        "amp": 0.95792,
+        "phase": 0.64439,
+        "off": -0.29662,
+        "turn": 0.45029
+       },
+       {
+        "amp": 0,
+        "phase": 0.24154,
+        "off": -0.24436,
+        "turn": -1.00473
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "policies": {},
+ "stats": {
+  "mass": 56.07,
+  "parts": 9,
+  "limbs": 8,
+  "runSpeedBefore": -0.414,
+  "runSpeed": 0.194,
+  "repairs": 1,
+  "warnings": [
+   "limbs[3].splay=-0.6 ramené dans [-0.5, 1.5]"
+  ]
+ },
+ "model": "gemini-3.5-flash"
+}

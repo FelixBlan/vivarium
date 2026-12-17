@@ -3,7 +3,7 @@
 // de démonstration clairement signalées dans l'interface.
 
 import * as mock from './mock-core.ts';
-import type { ArenaClass, CreatureJson, EvolutionClass, EvolutionFile, Grid, IndexEntry, IndexFile, LeagueFile, TrainingFile } from './types.ts';
+import type { ArenaClass, CreatureJson, EvolutionClass, EvolutionFile, Grid, IndexEntry, IndexFile, LeagueFile, TrainingFile, UniversalFile } from './types.ts';
 
 export const status: { core: 'mock' | 'real'; data: 'demo' | 'real' } = { core: 'mock', data: 'demo' };
 
@@ -75,6 +75,10 @@ export async function loadCreature(entry: IndexEntry): Promise<CreatureJson> {
 
 export async function loadEvolution(): Promise<EvolutionFile | null> {
   try { return await getJson<EvolutionFile>(DATA + 'evolution.json'); } catch { return null; }
+}
+
+export async function loadUniversal(): Promise<UniversalFile | null> {
+  try { return await getJson<UniversalFile>(DATA + 'universal.json'); } catch { return null; }
 }
 
 export async function loadTraining(entry: IndexEntry, index: IndexFile): Promise<TrainingFile | null> {

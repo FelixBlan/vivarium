@@ -143,6 +143,10 @@ function rollout({ creature, reward = null, scenario = null, mode = 'run', secon
   const frames = [];
   let prev = null, prevHeading = null, ret = 0, rewardErrors = 0, firstError = null;
   let minBall = Infinity, closeBall = 0, reached = 0;
+  // La hauteur de saut se mesure après la mise en place (1 s) : avant, la créature tombe de sa
+  // hauteur d'apparition. restHeight = hauteur moyenne entre 0,5 et 1 s.
+  const SETTLE = 1;
+  let restSum = 0, restN = 0;
   let maxHeight = -Infinity, sumHeight = 0, fallen = 0, airborne = 0, effort = 0, turn = 0, broken = false;
   if (mode === 'chase') arena.setTarget(start.x + 4, start.z + 2);
   const api = scenario ? scenarioApi(arena, new Random(seed * 7919 + 1), { balls: 0, pushes: 0 }) : null;
@@ -166,7 +170,9 @@ function rollout({ creature, reward = null, scenario = null, mode = 'run', secon
     }
     if (prevHeading !== null) turn += s.turnRate * s.dt;
     prevHeading = s.heading;
-    maxHeight = Math.max(maxHeight, s.height); sumHeight += s.height;
+    if (s.t >= SETTLE / 2 && s.t < SETTLE) { restSum += s.height; restN++; }
+    if (s.t >= SETTLE) maxHeight = Math.max(maxHeight, s.height);
+    sumHeight += s.height;
     if (s.balls.length) {
       const d = Math.min(...s.balls.map((b) => b.distance));
       minBall = Math.min(minBall, d); closeBall += d < 0.6 ? 1 : 0;
@@ -190,7 +196,8 @@ function rollout({ creature, reward = null, scenario = null, mode = 'run', secon
   const metrics = {
     seconds: time, distanceX: end.x - start.x, distanceZ: end.z - start.z,
     distance: Math.hypot(end.x - start.x, end.z - start.z), meanSpeed: (end.x - start.x) / time,
-    maxHeight, meanHeight: sumHeight / n, fallenFrac: fallen / n, airborneFrac: airborne / n,
+    maxHeight, restHeight: restN ? restSum / restN : null,
+    jumpHeight: restN && Number.isFinite(maxHeight) ? maxHeight - restSum / restN : null, meanHeight: sumHeight / n, fallenFrac: fallen / n, airborneFrac: airborne / n,
     meanEffort: effort / n, totalTurn: turn, broken, mass: a.mass, parts: a.parts.length,
     winner: arena.winner ?? null, ballsThrown: arena.balls.length,
     minBallDistance: Number.isFinite(minBall) ? minBall : null, closeBallFrac: closeBall / n,

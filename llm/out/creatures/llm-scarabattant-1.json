@@ -1,0 +1,268 @@
+{
+ "id": "llm-scarabattant-1",
+ "name": "Scarabattant",
+ "description": "Un scarabée trapu et très large posé près du sol avec six pattes bien ancrées. Il pousse ses adversaires par de puissants coups de bélier brefs.",
+ "prompt": "un scarabée trapu qui pousse fort pour le sumo",
+ "task": {
+  "mode": "sumo",
+  "objective": "Expulser l'adversaire hors du ring en maintenant une posture basse et stable tout en poussant vers l'avant."
+ },
+ "plan": {
+  "name": "Scarabattant",
+  "description": "Un scarabée trapu et très large posé près du sol avec six pattes bien ancrées. Il pousse ses adversaires par de puissants coups de bélier brefs.",
+  "rhythm_hz": 1.2,
+  "torso": [
+   {
+    "length": 0.5,
+    "radius": 0.18,
+    "flex": 0.1
+   },
+   {
+    "length": 0.4,
+    "radius": 0.16,
+    "flex": 0.1
+   }
+  ],
+  "limbs": [
+   {
+    "type": "leg_pair",
+    "segment": 0,
+    "position": 0.5,
+    "spread": 1.8,
+    "splay": 0.5,
+    "tilt": 0.2,
+    "gait_offset": 0.5,
+    "links": [
+     {
+      "length": 0.35,
+      "radius": 0.07,
+      "swing": 0.5,
+      "lift": 0.4,
+      "phase": 0.0
+     },
+     {
+      "length": 0.35,
+      "radius": 0.05,
+      "swing": 0.6,
+      "lift": 0.5,
+      "phase": 0.25
+     }
+    ]
+   },
+   {
+    "type": "leg_pair",
+    "segment": 1,
+    "position": -0.4,
+    "spread": 2.0,
+    "splay": 0.6,
+    "tilt": -0.2,
+    "gait_offset": 0.5,
+    "links": [
+     {
+      "length": 0.35,
+      "radius": 0.07,
+      "swing": 0.5,
+      "lift": 0.4,
+      "phase": 0.5
+     },
+     {
+      "length": 0.35,
+      "radius": 0.05,
+      "swing": 0.6,
+      "lift": 0.5,
+      "phase": 0.75
+     }
+    ]
+   },
+   {
+    "type": "neck",
+    "segment": 0,
+    "position": 1.0,
+    "spread": 0.0,
+    "splay": 0.0,
+    "tilt": -0.2,
+    "gait_offset": 0.0,
+    "links": [
+     {
+      "length": 0.3,
+      "radius": 0.1,
+      "swing": 0.8,
+      "lift": 0.3,
+      "phase": 0.0
+     }
+    ]
+   }
+  ]
+ },
+ "genome": {
+  "freq": 3,
+  "spine": [
+   {
+    "len": 0.5,
+    "rad": 0.18,
+    "joint": [
+     {
+      "amp": 0.20987,
+      "phase": 0.91007,
+      "off": -0.18479,
+      "turn": 1.02314
+     },
+     {
+      "amp": 0.71935,
+      "phase": 0.38137,
+      "off": -0.05751,
+      "turn": -0.13928
+     }
+    ]
+   },
+   {
+    "len": 0.4,
+    "rad": 0.16,
+    "joint": [
+     {
+      "amp": 0.05431,
+      "phase": 0.05231,
+      "off": 0.0318,
+      "turn": -0.42616
+     },
+     {
+      "amp": 0.11671,
+      "phase": 0.68228,
+      "off": -0.21638,
+      "turn": -0.26559
+     }
+    ]
+   }
+  ],
+  "limbs": [
+   {
+    "seg": 0,
+    "pos": 0.5,
+    "azimuth": 1.8,
+    "mirror": true,
+    "mirrorPhase": 0.66427,
+    "links": [
+     {
+      "len": 0.35,
+      "rad": 0.07,
+      "pitch": 0.2,
+      "splay": 0.5,
+      "joint": [
+       {
+        "amp": 0.70716,
+        "phase": 0.0109,
+        "off": -0.25746,
+        "turn": 0.74984
+       },
+       {
+        "amp": 0.55367,
+        "phase": 0.35168,
+        "off": 0.06296,
+        "turn": -1.8728
+       }
+      ]
+     },
+     {
+      "len": 0.35,
+      "rad": 0.05,
+      "pitch": 0.55,
+      "splay": 0,
+      "joint": [
+       {
+        "amp": 0.93648,
+        "phase": 0.05535,
+        "off": 0.0967,
+        "turn": 0.95218
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "seg": 1,
+    "pos": -0.4,
+    "azimuth": 2,
+    "mirror": true,
+    "mirrorPhase": 0.51893,
+    "links": [
+     {
+      "len": 0.35,
+      "rad": 0.07,
+      "pitch": -0.2,
+      "splay": 0.6,
+      "joint": [
+       {
+        "amp": 0.93204,
+        "phase": 0.4757,
+        "off": 0.33292,
+        "turn": -0.27735
+       },
+       {
+        "amp": 0.36803,
+        "phase": 0.02872,
+        "off": -0.10271,
+        "turn": 0.35039
+       }
+      ]
+     },
+     {
+      "len": 0.35,
+      "rad": 0.05,
+      "pitch": 0.15,
+      "splay": 0,
+      "joint": [
+       {
+        "amp": 0.818,
+        "phase": 0.89524,
+        "off": 0.38991,
+        "turn": 1.26467
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "seg": 0,
+    "pos": 1,
+    "azimuth": 0.2,
+    "mirror": false,
+    "mirrorPhase": 0.12787,
+    "links": [
+     {
+      "len": 0.3,
+      "rad": 0.1,
+      "pitch": 1.3708,
+      "splay": 0,
+      "joint": [
+       {
+        "amp": 0.11447,
+        "phase": 0.07494,
+        "off": 0.50278,
+        "turn": 0.52349
+       },
+       {
+        "amp": 0.0548,
+        "phase": 0.28635,
+        "off": -0.1366,
+        "turn": -0.26254
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "policies": {},
+ "stats": {
+  "mass": 178.65,
+  "parts": 11,
+  "limbs": 5,
+  "runSpeedBefore": -0.132,
+  "runSpeed": 0.825,
+  "repairs": 0,
+  "warnings": [
+   "limbs[2].spread=0 ramené dans [0.2, 2.6]"
+  ]
+ },
+ "model": "gemini-3.5-flash"
+}

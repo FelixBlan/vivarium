@@ -145,7 +145,7 @@ class MockLLM(LLM):
     def _metric(self, user, messages, rng):
         obj = user.lower().split("objectif :")[-1]
         if _has(obj, "saut", "sauter", "bond", "jump", "haut"):
-            expr = "m.maxHeight + 0.5 * m.airborneFrac - m.fallenFrac"
+            expr = "m.jumpHeight + 0.5 * m.airborneFrac - m.fallenFrac"
         elif _has(obj, "recul", "arrière", "backward"):
             expr = "-m.meanSpeed - m.fallenFrac"
         elif _has(obj, "tourn", "pivot", "spin", "toupie"):
@@ -186,14 +186,3 @@ class MockLLM(LLM):
 
     def _interest(self, user, messages, rng):
         return json.dumps({"interesting": True, "reason": "compétence différente des précédentes"})
-
-    # Commentaire -----------------------------------------------------------------------
-
-    def _comment(self, user, messages, rng):
-        moments = _last_json(user) or []
-        lines = []
-        for m in moments:
-            facts = m.get("faits", "")
-            intro = rng.choice(["Incroyable !", "Regardez-moi ça !", "Quelle intensité !", "Oh là là !", "Attention !"])
-            lines.append({"t": m.get("t", 0), "text": f"{intro} {facts}"[:200]})
-        return json.dumps({"lines": lines}, ensure_ascii=False)
