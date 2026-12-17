@@ -128,12 +128,19 @@ def cmd_vision(args):
     if any(len(a) != 2 for a in axes):
         raise SystemExit('un axe s\'écrit "pôle gauche:pôle droit"')
     archive = ROOT / "data" / "evolution.json"
-    cells = sorted(load_json(archive)["cells"], key=lambda c: -c["fitness"]) if archive.is_file() else []
-    seeds = [c["genome"] for c in cells[: args.seeds]]
+    cells = load_json(archive)["cells"] if archive.is_file() else []
+    if args.seed_pick == "best":
+        cells = sorted(cells, key=lambda c: -c["fitness"])[: args.seeds]
+    else:  # espèces réparties sur toute la grille du cœur (membres x masse) : départ plus varié
+        cells = sorted([c for c in cells if c["fitness"] > 0], key=lambda c: c["cell"])
+        step = max(1, len(cells) // max(1, args.seeds))
+        cells = cells[::step][: args.seeds]
+    seeds = [c["genome"] for c in cells]
     for p in args.creature or []:
         seeds.append(load_json(p)["genome"])
     with Simulator() as sim:
-        ve = VisionElites(llm, sim, axes=axes, bins=args.bins, batch=args.batch, seed=args.seed)
+        ve = VisionElites(llm, sim, axes=axes, bins=args.bins, batch=args.batch, seed=args.seed,
+                          ratings=args.ratings, design_every=args.design_every)
         result = ve.run(seeds, generations=args.generations)
         out = save_vision(result, sim, Path(args.out) if args.out else None)
     print(f"{len(result['cells'])} cases remplies → {out}")
@@ -197,7 +204,10 @@ def main(argv: list[str] | None = None) -> None:
 
     w = sub.add_parser("vision", help="MAP-Elites à axes en langage naturel, notés par un modèle de vision")
     w.add_argument("--axis", action="append", default=None, help='"rampe:galope" (2 fois pour une grille)')
-    w.add_argument("--bins", type=int, default=5)
+    w.add_argument("--bins", type=int, default=3)
+    w.add_argument("--ratings", type=int, default=2, help="notations moyennées par créature")
+    w.add_argument("--design-every", type=int, default=0, help="toutes les N générations, le LLM dessine une créature pour une case vide")
+    w.add_argument("--seed-pick", default="diverse", choices=["diverse", "best"])
     w.add_argument("--batch", type=int, default=4)
     w.add_argument("--seeds", type=int, default=8, help="graines tirées de data/evolution.json")
     w.add_argument("--creature", action="append", help="créature à ajouter aux graines")

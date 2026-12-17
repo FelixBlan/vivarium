@@ -59,9 +59,11 @@ def _spearman(x: list[float], y: list[float]) -> float | None:
 
 
 class VisionElites:
-    def __init__(self, llm: LLM, sim: Simulator, *, axes: list[tuple[str, str]], bins: int = 5, batch: int = 4,
-                 seed: int = 1, log=print):
+    def __init__(self, llm: LLM, sim: Simulator, *, axes: list[tuple[str, str]], bins: int = 3, batch: int = 4,
+                 seed: int = 1, ratings: int = 2, design_every: int = 0, log=print):
         self.llm, self.sim, self.axes, self.bins, self.batch = llm, sim, axes, bins, batch
+        self.ratings, self.design_every = max(1, ratings), design_every
+        self.designs: list[dict] = []
         self.rng = random.Random(seed)
         self._seed = seed
         self.log = log
@@ -97,7 +99,60 @@ class VisionElites:
     def cell(self, axes: list[float]) -> tuple:
         return tuple(min(self.bins - 1, int(a * self.bins)) for a in axes)
 
-    def add(self, genomes: list[dict], origin: str) -> None:
+    def rate(self, genomes: list[dict]) -> list[dict]:
+        """Moyenne de plusieurs notations, chacune avec les images dans un ordre différent :
+        réduit le bruit du juge et l'effet de position dans le lot."""
+        runs = []
+        for k in range(self.ratings):
+            order = list(range(len(genomes)))
+            if k:
+                self.rng.shuffle(order)
+            try:
+                labels = self.describe([genomes[i] for i in order])
+            except Exception as e:  # noqa: BLE001
+                self.log(f"  notation ratée : {str(e)[:80]}")
+                continue
+            back = [None] * len(genomes)
+            for pos, i in enumerate(order):
+                back[i] = labels[pos]
+            runs.append(back)
+        if not runs:
+            raise ValidationFailed(["aucune notation valide"])
+        out = []
+        for i in range(len(genomes)):
+            vals = [r[i]["axes"] for r in runs]
+            mean = [sum(v[k] for v in vals) / len(vals) for k in range(len(self.axes))]
+            spread = [max(v[k] for v in vals) - min(v[k] for v in vals) for k in range(len(self.axes))]
+            out.append({"axes": mean, "spread": spread, "ratings": len(vals), "description": runs[0][i]["description"]})
+        return out
+
+    def target_prompt(self, cell: tuple) -> str:
+        words = []
+        for k, (a, b) in enumerate(self.axes):
+            c = (cell[k] + 0.5) / self.bins
+            words.append(f"nettement {b}" if c > 0.66 else f"nettement {a}" if c < 0.34 else f"entre « {a} » et « {b} »")
+        return "Une créature " + " ; ".join(words) + ". Dessine un corps qui rende ce style évident à l'œil."
+
+    def design_for_empty(self) -> list[dict]:
+        """Le LLM dessine une créature pour une case vide : il sert d'« émetteur » d'exploration."""
+        from .designer import design
+        import itertools
+        empty = [c for c in itertools.product(range(self.bins), repeat=len(self.axes)) if c not in self.archive]
+        if not empty:
+            return []
+        target = self.rng.choice(empty)
+        prompt = self.target_prompt(target)
+        try:
+            creature = design(prompt, self.llm, self.sim, tune=60, seed=self.rng.randrange(1000), log=lambda m: None)
+        except Exception as e:  # noqa: BLE001
+            self.log(f"  dessin raté pour la case {target} : {str(e)[:80]}")
+            self.designs.append({"target": list(target), "prompt": prompt, "error": str(e)[:200]})
+            return []
+        self.log(f"  Gemini dessine « {creature['name']} » pour la case {target}")
+        self.designs.append({"target": list(target), "prompt": prompt, "name": creature["name"], "genome": creature["genome"]})
+        return [creature["genome"]]
+
+    def add(self, genomes: list[dict], origin: str, targets: list | None = None) -> None:
         fits = []
         for g in genomes:
             fits.append(self.sim.evaluate(g)["fitness"])
@@ -105,16 +160,19 @@ class VisionElites:
         if not keep:
             return
         try:
-            labels = self.describe([g for g, _ in keep])
+            labels = self.rate([g for g, _ in keep])
         except (ValidationFailed, Exception) as e:  # noqa: BLE001  un lot raté ne doit pas arrêter la recherche
             self.log(f"  lot ignoré : {str(e)[:100]}")
             return
         for (g, f), lab in zip(keep, labels):
             self.evaluations += 1
             key = self.cell(lab["axes"])
+            for d in self.designs:
+                if d.get("genome") is g:
+                    d["obtained"], d["axes"] = list(key), [round(a, 3) for a in lab["axes"]]
             old = self.archive.get(key)
             if old is None or f > old["fitness"]:
-                self.archive[key] = {"cell": list(key), "axes": lab["axes"], "description": lab["description"], "fitness": f,
+                self.archive[key] = {"cell": list(key), "axes": lab["axes"], "spread": lab.get("spread"), "description": lab["description"], "fitness": f,
                                      "genome": g, "origin": origin}
         fit = [e["fitness"] for e in self.archive.values()]
         self.history.append({"evaluations": self.evaluations, "filled": len(fit), "best": max(fit), "mean": sum(fit) / len(fit)})
@@ -132,7 +190,7 @@ class VisionElites:
         for i in range(0, len(order), self.batch):
             chunk = order[i:i + self.batch]
             try:
-                labels = self.describe([e["genome"] for e in chunk])
+                labels = self.rate([e["genome"] for e in chunk])
             except Exception as e:  # noqa: BLE001
                 self.log(f"  re-notation ratée : {str(e)[:80]}")
                 continue
@@ -168,20 +226,28 @@ class VisionElites:
             self.log(f"· génération {gen + 1}/{generations}")
             if not self.archive:
                 break
-            parents = [self.rng.choice(list(self.archive.values()))["genome"] for _ in range(self.batch)]
-            children = []
+            n_mut = self.batch
+            designed = []
+            if self.design_every and (gen + 1) % self.design_every == 0:
+                designed = self.design_for_empty()
+                n_mut -= len(designed)
+            parents = [self.rng.choice(list(self.archive.values()))["genome"] for _ in range(n_mut)]
+            children = list(designed)
             for p in parents:
                 try:
                     children.append(self.sim.call("mutate", genome=p, seed=self.rng.randrange(1 << 30)))
                 except SimError:
                     pass
-            self.add(children, "mutation")
+            self.add(children[:len(designed)], "dessinée par le LLM") if designed else None
+            self.add(children[len(designed):], "mutation")
         self.log("· contrôles : re-notation et corrélations physiques")
         audit = self.audit()
         cells = sorted(self.archive.values(), key=lambda e: e["cell"])
         return {"settings": {"seed": self._seed, "bins": self.bins, "batch": self.batch, "generations": generations, "seeds": len(seeds),
+                             "ratings": self.ratings, "designEvery": self.design_every,
                              "film": {"seconds": 4, "frames": 6}, "fitness": "score de course du cœur (evaluate, 10 s)"},
                 "audit": audit,
+                "designs": [{k: v for k, v in d.items() if k != "genome"} for d in self.designs],
                 "axes": [list(a) for a in self.axes], "bins": self.bins, "model": self.llm.model, "evaluations": self.evaluations,
                 "history": self.history, "cells": [{**c, "genome": round_genome(c["genome"])} for c in cells],
                 "llm": self.llm.stats.as_dict(), "seconds": round(time.time() - started, 1)}
@@ -235,8 +301,18 @@ def save_vision(result: dict, sim: Simulator, out_dir: Path | None = None) -> Pa
         lines += ["| axe | " + " | ".join(keys) + " |", "|---|" + "---|" * len(keys)]
         for axis, row in au["spearman"].items():
             lines.append(f"| {axis} | " + " | ".join("—" if row[k] is None else f"{row[k]:+.2f}" for k in keys) + " |")
+    ds = result.get("designs") or []
+    if ds:
+        ok = [d for d in ds if "obtained" in d]
+        hits = sum(d["obtained"] == d["target"] for d in ok)
+        lines += ["", "## Créatures dessinées par le LLM pour les cases vides", "",
+                  f"{len(ds)} demandes, {len(ok)} créatures valides, {hits} tombées dans la case visée.", "",
+                  "| case visée | case obtenue | créature |", "|---|---|---|"]
+        for d in ds:
+            lines.append(f"| {tuple(d['target'])} | {tuple(d['obtained']) if 'obtained' in d else 'échec'} | {d.get('name', d.get('error', ''))[:60]} |")
     st = result.get("settings", {})
     lines += ["", f"Réglages : graine {st.get('seed')}, {st.get('seeds')} graines de départ, {st.get('generations')} générations "
-              f"de {st.get('batch')} enfants, grille {result['bins']}×{result['bins']}."]
+              f"de {st.get('batch')} enfants, grille {result['bins']}×{result['bins']}, "
+              f"{st.get('ratings', 1)} notation(s) moyennée(s) par créature, dessin LLM toutes les {st.get('designEvery') or '—'} générations."]
     (out_dir / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return out_dir

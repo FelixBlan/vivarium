@@ -162,26 +162,41 @@ guidé »), qui orientent la suite. Voir `llm/out/curriculum/archive.json` (rég
 scores et seuils). Les quatre créatures dessinées par Gemini sont dans `llm/out/creatures/`.
 
 MAP-Elites jugé par la vision de Gemini (`gemini-3.5-flash`), axes « rampe au sol ↔ galope en
-bondissant » et « trapu et bas ↔ élancé et haut », grille 5×5 : 10 créatures de départ (8 de
-l'archive du cœur, Scarabattant et Arachnida-Veloce), puis 10 générations de 4 mutations, soit 40
-créatures notées en 15 appels au modèle (images de 4 s, vues de côté et de dessus).
+bondissant » et « trapu et bas ↔ élancé et haut ». Deux essais, données dans `llm/out/vision-elites/`
+(essai 1) et `llm/out/vision-elites-v2/` (essai 2) : `archive.json` contient réglages, notes,
+descriptions et contrôles, `mosaic.png` la grille.
 
-- **Couverture : 7 cases sur 25.** Gemini décrit des locomotions distinctes et plausibles (« avance à
-  plat ventre par poussées courtes », « déplacement quadrupède bas avec flexions dorsales », « roulade
-  chaotique au sol »), mais aucune créature n'a été jugée « élancée et haute » ni « galopante » :
-  avec ce budget, les mutations restent proches des graines.
-- **Stabilité : faible à l'échelle d'une case.** Quand on refait noter les 7 élites dans un autre
-  ordre, les notes bougent en moyenne de 0,20 (axe 1) et 0,10 (axe 2) sur 1, et aucune ne retombe
-  exactement dans la même case. Une grille de 5 cases par axe est trop fine pour ce juge ; 3 cases
-  ou une moyenne de plusieurs notations seraient plus fiables.
-- **Validité : encourageante mais sur 7 points seulement.** L'axe 2 suit bien la hauteur réelle au
-  repos (Spearman +0,89) et l'axe 1 la hauteur moyenne et la vitesse (+0,73, +0,60) : le modèle
-  regarde bien la posture et l'allure, pas n'importe quoi. Avec si peu d'élites, ces chiffres sont
-  indicatifs.
+| | Essai 1 | Essai 2 |
+|---|---|---|
+| Grille | 5×5 | 3×3 |
+| Notations par créature | 1 | 2, moyennées, images dans un ordre différent |
+| Créatures de départ | 8 meilleures de l'archive + 2 dessinées par Gemini | 12 réparties sur toute l'archive + 3 dessinées par Gemini |
+| Générations × enfants | 10 × 4 | 12 × 4, dont 1 créature dessinée par Gemini pour une case vide toutes les 3 générations |
+| Créatures notées / appels au modèle | 40 / 15 | 58 / 45 |
+| Cases remplies | 7 / 25 | 7 / 9 |
+| Re-notation des élites : écart moyen par axe | 0,20 / 0,10 | 0,11 / 0,17 |
+| Re-notation : même case | 0 % | 29 % (11 % attendu au hasard) |
 
-Données : `llm/out/vision-elites/` (`archive.json` avec réglages, notes, descriptions et contrôles ;
-`mosaic.png`). Commande : `python -m llm vision --seeds 8 --generations 10 --creature
-llm/out/creatures/llm-scarabattant-1.json --creature llm/out/creatures/llm-arachnida-veloce-2.json` (graine 1).
+Ce que ça montre :
+- **Le juge reste bruité.** Moyenner deux notations et passer à 3 cases par axe ne suffit pas :
+  moins d'un tiers des élites retombent dans la même case quand on les refait noter.
+- **L'axe « trapu ↔ élancé » mesure bien la hauteur** (Spearman +0,68 avec la hauteur moyenne à
+  l'essai 2, +0,89 avec la hauteur au repos à l'essai 1, sur 7 élites). **L'axe « rampe ↔ galope »
+  ne mesure pas le galop** : à l'essai 2 il suit surtout la hauteur au repos (+0,79) et pas le temps
+  passé en l'air (+0,07).
+- **Les cases « galope » et « élancé » sont atteintes, mais pas par de bons coureurs.** La case
+  « élancé » est occupée par une créature qui se cabre et bascule, et la case « galope, trapu » par
+  une créature retournée (vitesse négative). Seul « bipède rebondissant » (galope, milieu) avance
+  vraiment (1,77 m/s).
+- **Gemini ne sait pas encore dessiner pour une case :** sur 3 créatures dessinées pour une case
+  vide, aucune n'y est tombée une fois notée (la 4e demande a échoué, Google était surchargé).
+
+Pistes : donner au juge des images de référence notées (ancres), mesurer le galop par des chiffres
+(temps en l'air, contacts) plutôt qu'à l'œil, et garder le juge visuel pour décrire et nommer.
+Commande de l'essai 2 : `python -m llm vision --bins 3 --ratings 2 --seeds 12 --generations 12
+--design-every 3 --creature llm/out/creatures/llm-scarabattant-1.json --creature
+llm/out/creatures/llm-arachnida-veloce-2.json --creature llm/out/creatures/llm-girafeau-4.json --out
+llm/out/vision-elites-v2` (graine 1).
 
 ## API pour l'arène web
 
