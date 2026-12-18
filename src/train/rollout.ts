@@ -7,8 +7,8 @@ import { Arena, loadBrain } from '../core/arena.ts';
 import { evaluate as evaluateGenome } from '../core/evolution.ts';
 import { Random } from '../core/math.ts';
 import { encodeFloats, Policy } from '../core/policy.ts';
-import { GLOBAL_INPUTS, jointTokens } from '../core/transformer.ts';
-import type { BrainJSON, CreatureJSON, PolicyJSON } from '../core/types.ts';
+import { GLOBAL_INPUTS, JOINT_INPUTS, jointTokens, TransformerPolicy } from '../core/transformer.ts';
+import type { BrainJSON, CreatureJSON, PolicyJSON, TransformerJSON } from '../core/types.ts';
 import { CHASE_STEPS, ChaseEnv, SumoEnv, type Env, type RewardSpec } from './envs.ts';
 
 interface Init {
@@ -16,14 +16,19 @@ interface Init {
   envs: number; seed: number; reward?: RewardSpec;
 }
 interface Collect { cmd: 'collect'; policy: PolicyJSON; logStd: number[]; horizon: number }
+// Cerveau universel sur plusieurs corps à la fois (python/vivarium/universal_ppo.py).
+interface Bodies { cmd: 'bodies'; bodies: CreatureJSON[]; envs: number; seed: number; reward?: RewardSpec }
+// logStd : [articulations, tempo], deux écarts types partagés par tous les corps.
+interface CollectBrain { cmd: 'collectBrain'; brain: TransformerJSON; logStd: [number, number]; horizon: number }
 interface Evaluate { cmd: 'evaluate'; policy: BrainJSON | null; episodes: number }
 interface Distill { cmd: 'distill'; creature: CreatureJSON; expert: BrainJSON; student: BrainJSON | null; steps: number; seed: number }
 interface Match { cmd: 'match'; a: CreatureJSON; b: CreatureJSON; seeds: number[] }
 interface Sizes { cmd: 'sizes'; creature: CreatureJSON }
 interface Run { cmd: 'run'; creature: CreatureJSON }
-type Request = Init | Collect | Evaluate | Distill | Match | Run | Sizes;
+type Request = Init | Collect | Bodies | CollectBrain | Evaluate | Distill | Match | Run | Sizes;
 
 let envs: Env[] = [], setup: Init | null = null, rng = new Random(1);
+let team: ChaseEnv[] = [], teamRng = new Random(1); // environnements de `bodies`, gardés d'un appel à l'autre
 
 function makeEnv(init: Init): Env {
   return init.mode === 'sumo'
@@ -65,6 +70,55 @@ function collect({ policy: json, logStd, horizon }: Collect): object {
   return {
     obs: encodeFloats(obs), actions: encodeFloats(actions), logp: encodeFloats(logp), rewards: encodeFloats(rewards),
     done: encodeFloats(done), cut: encodeFloats(cut), last: encodeFloats(last), cutObs: encodeFloats(cutObs), scores,
+  };
+}
+
+// Même chose pour le Transformer, sur des corps de tailles différentes. Les pas sont rangés
+// environnement par environnement ; chaque pas a 1 + n sorties (n articulations) dans l'ordre du
+// simulateur : articulations puis tempo. Les entrées du réseau sont renvoyées telles quelles :
+// globales (GLOBAL_INPUTS par pas) et jetons d'articulation (JOINT_INPUTS par articulation, bout à bout).
+function collectBrain({ brain: json, logStd, horizon }: CollectBrain): object {
+  if (!team.length) throw new Error('bodies manquant');
+  const brain = new TransformerPolicy(json), n = team.length * horizon;
+  const globals: number[] = [], joints: number[] = [], counts: number[] = [], actions: number[] = [];
+  const logp = new Float32Array(n), rewards = new Float32Array(n), done = new Float32Array(n), cut = new Float32Array(n);
+  // État qui suit le dernier pas de chaque environnement, et état final des épisodes coupés.
+  const lastGlobals: number[] = [], lastJoints: number[] = [], cutGlobals: number[] = [], cutJoints: number[] = [];
+  const scores: number[] = [], std = logStd.map(Math.exp);
+  const read = (env: ChaseEnv, g: number[], j: number[]) => {
+    g.push(...env.obs.subarray(0, GLOBAL_INPUTS));
+    j.push(...jointTokens(env.agent));
+  };
+  team.forEach((env, e) => {
+    for (let t = 0; t < horizon; t++) {
+      const k = e * horizon + t, mu = brain.decide(env.agent), last = mu.length - 1, action = new Float64Array(mu.length);
+      read(env, globals, joints);
+      counts.push(last);
+      for (let i = 0; i <= last; i++) {
+        const s = i === last ? 1 : 0, noise = teamRng.normal();
+        action[i] = mu[i] + std[s] * noise;
+        logp[k] -= 0.5 * noise * noise + logStd[s];
+      }
+      actions.push(...action);
+      const r = env.step(action);
+      rewards[k] = r.reward;
+      if (r.done || r.cut) {
+        done[k] = r.done ? 1 : 0;
+        cut[k] = r.cut ? 1 : 0;
+        if (r.cut) read(env, cutGlobals, cutJoints);
+        scores.push(r.score);
+        env.reset();
+      }
+    }
+    read(env, lastGlobals, lastJoints);
+  });
+  if (joints.length !== counts.reduce((a, b) => a + b, 0) * JOINT_INPUTS) throw new Error('jetons incohérents');
+  return {
+    globals: encodeFloats(globals), joints: encodeFloats(joints), counts: encodeFloats(counts),
+    actions: encodeFloats(actions), logp: encodeFloats(logp), rewards: encodeFloats(rewards),
+    done: encodeFloats(done), cut: encodeFloats(cut), lastGlobals: encodeFloats(lastGlobals),
+    lastJoints: encodeFloats(lastJoints), cutGlobals: encodeFloats(cutGlobals), cutJoints: encodeFloats(cutJoints),
+    dofs: team.map((env) => env.agent.dofs.length), scores,
   };
 }
 
@@ -122,6 +176,12 @@ function handle(request: Request): object {
     }
     case 'run': return { speed: evaluateGenome(request.creature.genome).speed ?? 0 };
     case 'collect': return collect(request);
+    case 'bodies':
+      teamRng = new Random(request.seed);
+      team = request.bodies.flatMap((body) =>
+        Array.from({ length: request.envs }, () => new ChaseEnv(body, teamRng, request.reward)));
+      return { dofs: team.map((env) => env.agent.dofs.length) };
+    case 'collectBrain': return collectBrain(request);
     case 'evaluate': return evaluate(request);
     case 'distill': return distill(request);
     case 'match': return match(request);

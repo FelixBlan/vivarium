@@ -8,6 +8,7 @@ from vivarium.league import fit_elo
 from vivarium.ppo import Agent, PPOConfig, gae, train
 from vivarium.simulator import Simulator, decode, encode
 from vivarium.universal import Dataset, UniversalBrain
+from vivarium.universal_ppo import FinetuneConfig, finetune, load_brain, log_prob, unpack
 
 OSC = {"amp": 0.4, "phase": 0.0, "off": 0.0, "turn": 0.0}
 
@@ -88,11 +89,49 @@ def test_elo_recovers_known_gap():
 def test_universal_brain_matches_typescript(sim):
     """Le Transformer TypeScript joue l'expert : PyTorch doit prédire exactement ses actions."""
     torch.manual_seed(0)
-    brain, data = UniversalBrain(), Dataset()
-    data.add(sim.call(0, {"cmd": "distill", "creature": quadruped(), "expert": brain.to_json(), "student": None,
-                          "steps": 40, "seed": 5}))
-    globals_, joints, mask, wanted = data.tensors()
+    small = quadruped()
+    small["genome"]["limbs"].pop()
+    brain, data = UniversalBrain(), Dataset(np.float32)
+    for body in (quadruped(), small):  # deux tailles de corps dans le même lot
+        data.add(sim.call(0, {"cmd": "distill", "creature": body, "expert": brain.to_json(), "student": None,
+                              "steps": 40, "seed": 5}))
+    globals_, joints, mask, wanted = data.freeze().batch(torch.randperm(80))
     with torch.no_grad():
-        got = brain(globals_, joints, mask).clamp(-1, 1) * (wanted != 0)
-    assert mask.sum(1).unique().item() == 12
-    assert torch.allclose(got, wanted, atol=1e-4)
+        got = brain(globals_, joints, mask).clamp(-1, 1)
+    real = torch.cat([torch.ones_like(mask[:, :1]), mask], 1)
+    assert sorted(mask.sum(1).unique().tolist()) == [6, 12]
+    assert torch.allclose(got[real], wanted[real], atol=1e-4)
+
+
+def small_quadruped():
+    body = quadruped()
+    body["genome"]["limbs"].pop()
+    return body
+
+
+def test_universal_log_probabilities_match_typescript(sim):
+    """Collecte multi-corps : PyTorch retrouve les log-probabilités du simulateur, corps mélangés."""
+    torch.manual_seed(1)
+    brain = UniversalBrain()
+    torch.nn.init.normal_(brain.head.weight, std=0.3)
+    log_std = torch.tensor([-1.0, -0.5])
+    sim.call(0, {"cmd": "bodies", "bodies": [quadruped(), small_quadruped()], "envs": 1, "seed": 4})
+    r = sim.call(0, {"cmd": "collectBrain", "brain": brain.to_json(), "logStd": log_std.tolist(), "horizon": 40})
+    data = unpack([r], 40)
+    globals_, joints, mask = data["inputs"]
+    assert sorted(mask.sum(1).unique().tolist()) == [6, 12]
+    idx = torch.randperm(80)  # lot mélangé : chaque pas complété au plus grand corps
+    with torch.no_grad():
+        logp = log_prob(brain, log_std, globals_[idx], joints[idx], mask[idx], data["actions"][idx])
+    assert torch.allclose(logp, data["logp"][idx], atol=1e-3)
+    assert load_brain(brain.to_json()).to_json() == brain.to_json()
+
+
+def test_universal_finetune_smoke(sim):
+    start = UniversalBrain().to_json()
+    states = []
+    cfg = FinetuneConfig(steps=2 * 3 * 32, horizon=32, batch=32, epochs=2, warmup=1)
+    policy, curve, log_std = finetune(sim, [quadruped(), small_quadruped()], start, cfg, log=lambda *_: None,
+                                      save=states.append, save_every=2)
+    assert len(curve) == 3 and policy["weights"] != start["weights"] and len(log_std) == 2
+    assert all(np.isfinite(c["reward"]) for c in curve) and len(states) == 2

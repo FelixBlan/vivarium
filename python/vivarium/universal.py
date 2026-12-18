@@ -13,7 +13,7 @@ from torch import nn
 
 from .simulator import Simulator, decode, encode
 
-GLOBAL_INPUTS, JOINT_INPUTS, MAX_JOINTS = 24, 22, 32
+GLOBAL_INPUTS, JOINT_INPUTS = 24, 22
 
 
 class RMSNorm(nn.Module):
@@ -64,24 +64,41 @@ class UniversalBrain(nn.Module):
 
 
 class Dataset:
-    """Transitions de corps différents, complétées à ``MAX_JOINTS`` articulations."""
+    """Transitions de corps différents, stockées bout à bout en demi-précision pour tenir en mémoire."""
 
-    def __init__(self):
-        self.parts: list[tuple[torch.Tensor, ...]] = []
+    def __init__(self, dtype=np.float16):
+        self.dtype = dtype
+        self.globals, self.joints, self.targets, self.counts = [], [], [], []
 
     def add(self, response: dict):
         globals_ = decode(response["globals"]).reshape(-1, GLOBAL_INPUTS)
         n = len(globals_)
-        joints, targets = decode(response["joints"]).reshape(n, -1, JOINT_INPUTS), decode(response["targets"]).reshape(n, -1)
-        k = joints.shape[1]
-        padded, mask = np.zeros((n, MAX_JOINTS, JOINT_INPUTS), np.float32), np.zeros((n, MAX_JOINTS), bool)
-        wanted = np.zeros((n, MAX_JOINTS + 1), np.float32)
-        padded[:, :k], mask[:, :k] = joints, True
-        wanted[:, 0], wanted[:, 1:k + 1] = targets[:, -1], targets[:, :-1]  # tempo sur le jeton global
-        self.parts.append(tuple(map(torch.from_numpy, (globals_.copy(), padded, mask, wanted))))
+        joints, targets = decode(response["joints"]).reshape(-1, JOINT_INPUTS), decode(response["targets"]).reshape(n, -1)
+        ordered = np.concatenate([targets[:, -1:], targets[:, :-1]], 1)  # tempo d'abord, sur le jeton global
+        self.globals.append(torch.from_numpy(globals_.clip(-5, 5).astype(self.dtype)))
+        self.joints.append(torch.from_numpy(joints.astype(self.dtype)))
+        self.targets.append(torch.from_numpy(ordered.astype(self.dtype).ravel()))
+        self.counts.append(torch.full((n,), len(joints) // n))
 
-    def tensors(self):
-        return [torch.cat(columns) for columns in zip(*self.parts)]
+    def freeze(self):
+        """Regroupe les morceaux reçus ; à appeler avant ``batch``."""
+        for name in ("globals", "joints", "targets", "counts"):
+            setattr(self, name, [torch.cat(getattr(self, name))])
+        self.first = self.counts[0].cumsum(0) - self.counts[0]
+        return self
+
+    def __len__(self):
+        return sum(map(len, self.counts))
+
+    def batch(self, idx):
+        """(globales, articulations, masque, cible), complétés à la taille du plus grand corps du lot."""
+        counts, first = self.counts[0][idx, None], self.first[idx, None]
+        slots = torch.arange(int(counts.max()))[None]
+        mask = slots < counts
+        joints = self.joints[0][first + slots.minimum(counts - 1)].float() * mask[..., None]
+        slots = torch.arange(int(counts.max()) + 1)[None]
+        wanted = self.targets[0][first + idx[:, None] + slots.minimum(counts)].float() * (slots <= counts)
+        return self.globals[0][idx].float(), joints, mask, wanted
 
 
 def imitation_loss(brain, globals_, joints, mask, wanted):
@@ -89,31 +106,52 @@ def imitation_loss(brain, globals_, joints, mask, wanted):
     return ((brain(globals_, joints, mask) - wanted).pow(2) * weight).sum() / weight.sum()
 
 
-def distill(sim: Simulator, creatures: list[dict], rounds=6, steps=1500, epochs=3, batch=512, log=print):
-    """Renvoie (cerveau, courbe). Chaque tour ajoute des données puis réentraîne sur l'ensemble."""
+def perturb(genome: dict, rng, amount: float) -> dict:
+    """Corps voisin : mêmes membres, proportions et démarche légèrement différentes."""
+    def vary(value, key=None):
+        if isinstance(value, dict):
+            return {k: vary(v, k) for k, v in value.items()}
+        if isinstance(value, list):
+            return [vary(v) for v in value]
+        if key in ("len", "rad", "amp", "freq"):
+            return value * float(np.exp(amount * rng.normal()))
+        if key in ("phase", "off", "pitch", "splay"):
+            return value + 0.5 * amount * float(rng.normal())
+        return value
+    return vary(genome)
+
+
+def distill(sim: Simulator, creatures: list[dict], rounds=6, steps=3000, epochs=3, batch=512, dim=64, layers=2,
+            variety=0.0, log=print):
+    """Renvoie (cerveau, courbe). Chaque tour ajoute des données puis réentraîne sur l'ensemble.
+
+    ``steps`` : exemples par corps et par tour. ``variety`` : ampleur des variations de proportions.
+    """
     torch.manual_seed(0)
-    brain, data, curve = UniversalBrain(), Dataset(), []
+    rng = np.random.default_rng(0)
+    brain, data, curve = UniversalBrain(dim, layers=layers), Dataset(), []
     optimizer = torch.optim.AdamW(brain.parameters(), lr=1e-3, weight_decay=1e-4)
-    total = rounds * epochs
+    total, done = rounds * epochs, 0
     for r in range(rounds):
         student = brain.to_json() if r else None
-        jobs = [{"cmd": "distill", "creature": {"genome": c["genome"]}, "expert": c["policies"]["chase"],
-                 "student": student, "steps": steps, "seed": 1000 * r + 7 * k + i}
+        jobs = [{"cmd": "distill", "creature": {"genome": perturb(c["genome"], rng, variety * k)},
+                 "expert": c["policies"]["chase"], "student": student, "steps": steps // 2, "seed": 1000 * r + 7 * k + i}
                 for i, c in enumerate(creatures) for k in range(2)]
         for start in range(0, len(jobs), len(sim)):
             for response in sim.call_all(jobs[start:start + len(sim)]):
                 data.add(response)
-        tensors = data.tensors()
-        for epoch in range(epochs):
-            optimizer.param_groups[0]["lr"] = 1e-3 * (1 - 0.9 * (r * epochs + epoch) / total)
-            losses = []
-            for idx in torch.randperm(len(tensors[0])).split(batch):
-                loss = imitation_loss(brain, *(t[idx] for t in tensors))
+        data.freeze()
+        for _ in range(epochs):
+            losses, order = [], torch.randperm(len(data)).split(batch)
+            for k, idx in enumerate(order):
+                optimizer.param_groups[0]["lr"] = 1e-3 * (1 - 0.95 * (done + k / len(order)) / total)
+                loss = imitation_loss(brain, *data.batch(idx))
                 optimizer.zero_grad()
                 loss.backward()
                 nn.utils.clip_grad_norm_(brain.parameters(), 1.0)
                 optimizer.step()
                 losses.append(loss.item())
-        curve.append({"samples": len(tensors[0]), "loss": float(np.mean(losses))})
-        log(f"  tour {r + 1}/{rounds}   {len(tensors[0])} exemples   erreur {np.mean(losses):.4f}")
+            done += 1
+        curve.append({"samples": len(data), "loss": float(np.mean(losses))})
+        log(f"  tour {r + 1}/{rounds}   {len(data)} exemples   erreur {np.mean(losses):.4f}")
     return brain, curve
