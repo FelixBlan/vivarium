@@ -30,3 +30,12 @@ jobs:
       - run: python -m pytest -q
         working-directory: python
       - run: python -m pytest -q llm/tests
+  v2:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run v2:check
+      - run: npm run v2:test

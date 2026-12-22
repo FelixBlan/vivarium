@@ -13,7 +13,11 @@
     "test": "node --test \"test/*.test.ts\"",
     "build": "node src/build.ts",
     "check": "tsc && tsc -p web",
-    "evolve": "node src/train/evolve.ts"
+    "evolve": "node src/train/evolve.ts",
+    "v2": "node v2/serve.ts",
+    "v2:test": "node --test \"v2/test/*.test.ts\"",
+    "v2:check": "tsc -p v2",
+    "v2:build": "node v2/serve.ts --build"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
