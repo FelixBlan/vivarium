@@ -12,6 +12,7 @@ type Range = [number, number];
 const SWING: Range = [-1.3, 1.3], LIFT: Range = [-0.8, 0.8], SPINE: Range = [-0.6, 0.6];
 const MAX_JOINT_SPEED = 12;       // rad/s
 const MUSCLE = 1e6;               // couple max = MUSCLE * rayon^3
+const FORCE = 3.5;
 const REACH = 0.8;                // rad pour une commande de 1
 export const CONTROL_DT = 1 / 30;
 export const GLOBAL_INPUTS = 20;
@@ -63,6 +64,7 @@ export class Walker {
     this.size = Math.max(0.2, world.pos[3 * this.root + 1]);
     this.stands = this.parts.every((p) => p.kind === 'limb' || world.pos[3 * p.body + 1] > p.radius + 0.05);
     this.pace = 0.55 * Math.sqrt(9.81 * this.size);
+    this._strengthen();
     this.tokens = new Float32Array(this.dofs.length * JOINT_INPUTS);
     this.last = new Float64Array(this.dofs.length + 1);
     this._aim();
@@ -138,6 +140,17 @@ export class Walker {
       this.dofs.push(dof);
     });
     this.joints.push(joint);
+  }
+
+  // La force vient de l'épaisseur, mais un dessin trop fin ou trop lourd ne tiendrait pas debout :
+  // on garantit aux pattes de quoi porter FORCE fois le poids, toutes ensembles.
+  private _strengthen(): void {
+    const { world } = this, legs = this.joints.filter((j) => this.parts[j.child - this.root].side !== 0);
+    const count = legs.filter((j) => this.parts[j.child - this.root].depth === 0).length;
+    for (const j of legs) {
+      const torque = Math.max(world.maxTorque[j.index], (FORCE * this.mass * 9.81 * this.size) / count);
+      world.setStrength(j.index, torque);
+    }
   }
 
   private _quat(b: number): Quat { const q = this.world.quat, i = 4 * b; return [q[i], q[i + 1], q[i + 2], q[i + 3]]; }

@@ -87,4 +87,4 @@ La seconde ligne vérifie les types ; c'est la seule à demander l'installation 
 - « Jamais vu » veut dire un corps nouveau, pas n'importe quoi : les corps d'entraînement viennent d'un générateur écrit à la main, et le cerveau est moins préparé à ce qui s'en éloigne.
 - 24 axes d'articulation et 24 pièces au plus, membres de 3 segments au plus sur la planche.
 - Sol plat uniquement, sans obstacle ni relief.
-- La physique est simplifiée : effet gyroscopique négligé, muscles idéalisés dont la force dépend de l'épaisseur du membre. Rien n'a été essayé sur un vrai robot.
+- La physique est simplifiée : effet gyroscopique négligé, muscles idéalisés dont la force dépend de l'épaisseur du membre, avec un minimum garanti pour que les pattes puissent porter le corps. Rien n'a été essayé sur un vrai robot.

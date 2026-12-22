@@ -140,10 +140,14 @@ export class World {
     this.anchorParent.set(anchorParent, 3 * j);
     this.anchorChild.set(anchorChild, 3 * j);
     this.jointTarget.set(target, 4 * j);
+    this.setStrength(j, maxTorque);
+    return j;
+  }
+
+  setStrength(j: number, maxTorque: number): void {
     this.maxTorque[j] = maxTorque;
     this.stiffness[j] = maxTorque / 0.25; // couple maximal atteint à 0,25 rad d'écart
     this.jointDamping[j] = maxTorque * 0.03;
-    return j;
   }
 
   addPair(a: number, b: number): void {
