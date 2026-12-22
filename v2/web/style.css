@@ -1,6 +1,6 @@
 /* Carnet de labo : papier clair, encre, un seul rouge pour ce qui est choisi. */
 :root {
-  --paper: #ecede8; --sheet: #f7f7f3; --ink: #22262a; --ink-2: #55595d; --rule: #d2d2ca;
+  --paper: #ecede8; --sheet: #f7f7f3; --ink: #22262a; --ink-2: #484c50; --rule: #d2d2ca;
   --signal: #c8441a; --blue: #1f5fa8;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
 }
@@ -17,13 +17,14 @@ button { font: inherit; color: inherit; padding: 5px 11px; border: 1px solid var
 button:hover { background: var(--paper); }
 button:disabled { opacity: .4; cursor: default; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-input[type=range] { width: 100px; accent-color: var(--ink); vertical-align: middle; }
+input { accent-color: var(--ink); }
+input[type=range] { width: 100px; vertical-align: middle; }
 label { white-space: nowrap; color: var(--ink-2); }
 
 .board { display: flex; flex-direction: column; gap: 12px; padding: 14px 18px; background: var(--sheet); border-right: 1px solid var(--ink); overflow: auto; }
 .bar { display: flex; gap: 6px; }
 #undo { margin-left: auto; }
-#sheet { width: 100%; background: #fff; border: 1px solid var(--rule); touch-action: none; cursor: crosshair; user-select: none; flex: none; }
+#sheet { width: 100%; max-height: 70vh; background: #fff; border: 1px solid var(--rule); touch-action: none; cursor: crosshair; user-select: none; flex: none; }
 .grid { stroke: #e9eef2; fill: none; }
 .floor { stroke: var(--ink); stroke-dasharray: 5 4; fill: none; }
 .bone { stroke: #a9b4bf; stroke-linecap: round; fill: none; opacity: .85; }
@@ -62,4 +63,6 @@ dd b { font: 600 24px/1.1 var(--serif); color: var(--ink); font-variant-numeric:
   .stage { order: -1; flex: none; height: 52vh; }
   .board { border-right: 0; border-top: 1px solid var(--ink); overflow: visible; }
   header p { display: none; }
+  /* La scène peut être hors de vue pendant qu'on dessine : le message reste à l'écran. */
+  #note { position: fixed; top: auto; bottom: 12px; left: 12px; right: 12px; z-index: 1; }
 }

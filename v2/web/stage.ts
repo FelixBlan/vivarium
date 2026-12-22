@@ -14,6 +14,7 @@ export class Stage {
   brain: Brain | null = null;
   target: { x: number; z: number } | null = null;
   paused = false;
+  onFall: () => void = () => {};
   speed = 0;       // vitesse vers l'avant, moyennée sur 1 s environ
   distance = 0;
   time = 0;
@@ -41,10 +42,19 @@ export class Stage {
 
   // Nouveau corps, ou le même remis debout, à l'endroit où il se trouve.
   reset(body = this.body, home = false): void {
-    const c = this.walker && !home ? this.walker.com() : [0, 0, 0], heading = this.walker && !home ? this.walker.heading : 0;
+    let c: Vec3 = [0, 0, 0], heading = 0;
+    if (this.walker && !home) { c = this.walker.com(); heading = this.walker.heading; }
+    // Si le calcul a divergé, on repart de l'origine.
+    if (![...c, heading].every(Number.isFinite)) { c = [0, 0, 0]; heading = 0; this.look = [0, 0.4, 0]; }
     this.body = body;
-    this.world = new World({ maxBodies: 32, maxJoints: 32 });
-    this.walker = new Walker(this.world, body, { x: c[0], z: c[2], heading });
+    const place = (x: number, z: number) => {
+      this.world = new World({ maxBodies: 32, maxJoints: 32 });
+      this.walker = new Walker(this.world, body, { x, z, heading });
+    };
+    // Le corps se construit à partir de la tête : on recale sur le centre de masse, sinon chaque retouche le fait reculer.
+    place(c[0], c[2]);
+    const m = this.walker.com();
+    place(2 * c[0] - m[0], 2 * c[2] - m[2]);
     this.speed = this.time = this.distance = this.lying = this.tick = 0;
     this.trail = [];
     if (home) this.target = null;
@@ -70,8 +80,16 @@ export class Stage {
     this.speed += (along - this.speed) * 0.03;
     this.distance += along * STEP;
     this.time += STEP;
-    this.lying = w.upright() < 0.1 ? this.lying + STEP : 0;
-    if (this.lying > 2.5 || !Number.isFinite(v[0])) this.reset();
+    // Couchée, ou affalée sur place : on tolère de brefs redressements.
+    const low = this.world.pos[3 * w.root + 1] < 0.45 * w.size && Math.abs(this.speed) < 0.1;
+    this.lying = Math.max(0, this.lying + (w.dofs.length && (low || w.upright() < 0.1) ? STEP : -STEP));
+    if (this.lying > 3 || !Number.isFinite(v[0])) {
+      // Remise debout sur place : la distance déjà parcourue reste acquise.
+      const done = this.distance;
+      this.reset();
+      this.distance = Number.isFinite(done) ? done : 0;
+      this.onFall();
+    }
     const c = w.com(), last = this.trail[this.trail.length - 1];
     if (!last || Math.hypot(c[0] - last[0], c[2] - last[1]) > 0.15) { this.trail.push([c[0], c[2]]); if (this.trail.length > 90) this.trail.shift(); }
   }
@@ -86,19 +104,19 @@ export class Stage {
 
   private _bind(): void {
     const el = this.canvas;
-    let drag: { x: number; y: number; moved: number } | null = null;
-    el.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; el.setPointerCapture(e.pointerId); });
+    let drag: { id: number; x: number; y: number; moved: number } | null = null;
+    el.addEventListener('pointerdown', (e) => { if (drag || e.button) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 }; el.setPointerCapture(e.pointerId); });
     el.addEventListener('pointermove', (e) => {
-      if (!drag) return;
+      if (e.pointerId !== drag?.id) return;
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      drag = { x: e.clientX, y: e.clientY, moved: drag.moved + Math.abs(dx) + Math.abs(dy) };
+      drag = { id: drag.id, x: e.clientX, y: e.clientY, moved: drag.moved + Math.abs(dx) + Math.abs(dy) };
       if (drag.moved < 5) return;
       this.yaw -= dx * 0.006;
       this.pitch = clamp(this.pitch + dy * 0.005, 0.04, 1.4);
     });
-    el.addEventListener('pointerup', (e) => { if (drag && drag.moved < 5) this._click(e.clientX, e.clientY); drag = null; });
-    el.addEventListener('pointercancel', () => { drag = null; });
-    el.addEventListener('wheel', (e) => { e.preventDefault(); this.dist = clamp(this.dist * Math.exp(e.deltaY * 0.0012), 1.5, 20); }, { passive: false });
+    el.addEventListener('pointerup', (e) => { if (e.pointerId !== drag?.id) return; if (drag.moved < 5) this._click(e.clientX, e.clientY); drag = null; });
+    el.addEventListener('pointercancel', (e) => { if (e.pointerId === drag?.id) drag = null; });
+    el.addEventListener('wheel', (e) => { e.preventDefault(); this.dist = clamp(this.dist * Math.exp(e.deltaY * (e.deltaMode ? 30 : 1) * 0.0012), 1.5, 20); }, { passive: false });
   }
 
   // Sur la créature : une bourrade. Sur le sol : une destination.
@@ -112,8 +130,10 @@ export class Stage {
       return;
     }
     if (dir[1] > -1e-3) return;
-    const g = add(origin, scale(dir, -origin[1] / dir[1]));
-    this.target = { x: g[0], z: g[2] };
+    // Vers l'horizon, on garde la direction mais pas les kilomètres.
+    const g = add(origin, scale(dir, -origin[1] / dir[1])), c = this.walker.com(), dx = g[0] - c[0], dz = g[2] - c[2];
+    const k = Math.min(1, 25 / (Math.hypot(dx, dz) || 1));
+    this.target = { x: c[0] + dx * k, z: c[2] + dz * k };
   }
 
   private _draw(dt: number): void {
@@ -129,9 +149,12 @@ export class Stage {
       const col = p.kind === 'torso' ? hsl(211, 0.5, 0.42) : hsl(211, 0.3, 0.5), hot = hsl(15, 0.7, 0.48);
       put(pos.subarray(3 * b, 3 * b + 3), quat.subarray(4 * b, 4 * b + 4), p.radius, p.half, col.map((v, j) => v + (hot[j] - v) * 0.55 * load) as Vec3, 1);
     });
+    const cp = Math.cos(this.pitch), eye: Vec3 = [this.look[0] + Math.sin(this.yaw) * cp * this.dist, this.look[1] + Math.sin(this.pitch) * this.dist, this.look[2] + Math.cos(this.yaw) * cp * this.dist];
+    // Destination : un piquet et une cible au sol, qui grandissent avec la distance pour rester visibles.
+    const t = this.target, size = t ? Math.max(1, Math.hypot(t.x - eye[0], eye[1], t.z - eye[2]) / 7) : 0;
+    if (t) put([t.x, 0.3 * size, t.z], [0, 0, 0, 1], 0.018 * size, 0.3 * size, [0.4, 0.05, 0.016], 1);
     const opaque = n;
     this.trail.forEach((p, i) => put([p[0], 0.004, p[1]], [0, 0, 0, 1], 0.022, 0, [0.03, 0.09, 0.25], (0.4 * i) / this.trail.length));
-    const cp = Math.cos(this.pitch), eye: Vec3 = [this.look[0] + Math.sin(this.yaw) * cp * this.dist, this.look[1] + Math.sin(this.pitch) * this.dist, this.look[2] + Math.cos(this.yaw) * cp * this.dist];
-    this.renderer.render({ instances: d, opaque, transparent: n - opaque, eye, target: this.look, fov: 0.75, focus: [this.look[0], 0, this.look[2]], targetMarker: this.target, shadowExtent: Math.max(4, this.dist) });
+    this.renderer.render({ instances: d, opaque, transparent: n - opaque, eye, target: this.look, fov: 0.75, focus: [this.look[0], 0, this.look[2]], targetMarker: t && { ...t, size }, shadowExtent: Math.max(4, this.dist) });
   }
 }

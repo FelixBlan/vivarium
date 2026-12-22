@@ -17,7 +17,7 @@ export interface Frame {
   target: Vec3;
   fov: number;
   focus: Vec3;
-  targetMarker?: { x: number; z: number } | null;
+  targetMarker?: { x: number; z: number; size: number } | null;
   shadowExtent?: number;
 }
 
@@ -132,7 +132,7 @@ void main() {
 
 const GROUND_FS = COMMON + /* glsl */`
 in vec3 vWorld;
-uniform vec3 uTarget;      // x, z, actif
+uniform vec3 uTarget;      // x, z, taille (0 : aucun)
 out vec4 outColor;
 float gridLine(vec2 p, float size, float width) {
   vec2 g = abs(fract(p / size - 0.5) - 0.5) * size;
@@ -153,12 +153,12 @@ void main() {
   c = mix(c, lineCol, minor * 0.2);
   c = mix(c, lineCol, major * 0.42);
   if (uTarget.z > 0.0) {
-    float d = length(p - uTarget.xy);
+    vec2 q = abs(p - uTarget.xy) / uTarget.z;
+    float d = length(q);
     float core = 1.0 - smoothstep(0.12, 0.12 + fwidth(d) * 1.5, d);
     float ring2 = 1.0 - smoothstep(0.0, fwidth(d) * 2.0, abs(d - 0.35) - 0.025);
-    vec2 q = abs(p - uTarget.xy);
     float cross = (1.0 - smoothstep(0.0, fwidth(q.x) * 1.5, q.x - 0.012)) * step(q.y, 0.6) + (1.0 - smoothstep(0.0, fwidth(q.y) * 1.5, q.y - 0.012)) * step(q.x, 0.6);
-    c = mix(c, vec3(0.62, 0.14, 0.04), clamp(core + ring2 + cross * 0.8, 0.0, 1.0));
+    c = mix(c, vec3(0.43, 0.06, 0.02), clamp(core + ring2 + cross * 0.8, 0.0, 1.0));
   }
   c *= mix(0.62, 1.0, sh);
   outColor = vec4(finish(c, vWorld), 1.0);
@@ -246,7 +246,7 @@ export class Renderer {
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
-    const gl = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' });
     if (!gl) throw new Error('WebGL2 indisponible dans ce navigateur');
     this.gl = gl;
     this.capsule = compile(gl, CAPSULE_VS, CAPSULE_FS);
@@ -318,6 +318,7 @@ export class Renderer {
     const gl = this.gl;
     this.resize();
     const { width, height } = this.canvas;
+    if (!width || !height) return;
     const total = frame.opaque + frame.transparent;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer);
     if (total > this.capacity) {
@@ -383,7 +384,7 @@ export class Renderer {
     gl.uniformMatrix4fv(this.ground.u.uViewProj, false, this.viewProj);
     gl.uniform2f(this.ground.u.uCenter, Math.round(frame.target[0]), Math.round(frame.target[2]));
     const t = frame.targetMarker;
-    gl.uniform3f(this.ground.u.uTarget, t ? t.x : 0, t ? t.z : 0, t ? 1 : 0);
+    gl.uniform3f(this.ground.u.uTarget, t ? t.x : 0, t ? t.z : 0, t ? t.size : 0);
     gl.disable(gl.CULL_FACE);
     gl.bindVertexArray(this.groundVao);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
