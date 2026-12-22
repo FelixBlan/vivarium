@@ -115,7 +115,7 @@ def worker(rank, args, rendezvous):
             chunks = chunks[rng.permutation(len(chunks))]
             for idx in chunks.reshape(args.batches, -1):
                 optimizer.zero_grad()
-                parts, kl = np.sort(idx.reshape(-1, 32), 0).reshape(-1, 32), 0.0
+                parts, kl = idx.reshape(-1, 32), 0.0
                 parts = parts[np.argsort(N.numpy()[parts[:, 0]])]
                 for part in np.array_split(parts, max(1, len(parts) // 4)):
                     part = torch.from_numpy(part.ravel())

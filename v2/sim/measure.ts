@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { randomBody, type Body } from './body.ts';
 import { Brain } from './brain.ts';
-import { CourseEnv } from './env.ts';
+import { CourseEnv, EPISODE } from './env.ts';
 import { Random } from './math.ts';
 import { PRESETS } from './presets.ts';
 
@@ -24,7 +24,7 @@ bodies.forEach((body, i) => {
       if (done) f++;
       if (done || cut) break;
     }
-    const s = Number.isFinite(env.travel) ? env.travel / (env.steps / 30) : 0;
+    const s = Number.isFinite(env.travel) ? env.travel / (EPISODE / 30) : 0; // une chute compte comme un arrêt
     v += s / Number(tries); r += s / env.walker.pace / Number(tries);
   }
   if (body.name) console.log(`${body.name.padEnd(14)} ${v.toFixed(2)} m/s   chutes ${f}/${tries}`);

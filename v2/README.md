@@ -64,12 +64,13 @@ node v2/sim/measure.ts v2/web/brain.json neufs
 
 Lots de corps disponibles :
 
-- `neufs` : 100 corps à pattes, tirés avec une graine réservée à la mesure ;
+- `neufs` : 100 corps à pattes, tirés par le générateur d'entraînement avec une graine réservée à la mesure ;
+- `v2/data/validation.json` et `v2/data/test.json` : 16 et 36 corps venus d'une évolution, d'une autre famille que ceux de l'entraînement. Le second ne sert qu'à la mesure finale ;
 - `bizarres` : 100 corps sans aucune garantie de tenir debout ;
 - `presets` : les exemples de la page ;
 - ou le chemin d'un fichier JSON contenant une liste de corps.
 
-Chaque corps fait 4 essais (troisième argument pour changer), sans bousculade. Le script affiche la vitesse moyenne dans la direction demandée, cette vitesse rapportée à l'allure naturelle du corps (calculée d'après sa taille), le taux de chutes et le nombre de corps qui avancent à plus de 0,2 m/s. Mettre `rien` à la place du cerveau mesure des commandes nulles, comme point de comparaison.
+Chaque corps fait 4 essais de 10 s (troisième argument pour changer), sans bousculade. Après une chute, le reste de l'essai compte comme immobile. Le script affiche la vitesse moyenne dans la direction demandée, cette vitesse rapportée à l'allure naturelle du corps (calculée d'après sa taille), le taux de chutes et le nombre de corps qui avancent à plus de 0,2 m/s. Mettre `rien` à la place du cerveau mesure des commandes nulles, comme point de comparaison.
 
 ## Tester
 
