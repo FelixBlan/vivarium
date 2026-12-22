@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vivarium</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Vivarium</h1>
+  <p>Dessine un corps. Un seul cerveau, qui ne l'a jamais vu, essaie de le faire marcher.</p>
+</header>
+<main>
+  <section class="board" aria-label="Planche à dessin">
+    <div class="bar">
+      <button id="blank">Page blanche</button><button id="random">Au hasard</button><button id="undo">Annuler</button>
+    </div>
+    <svg id="sheet" role="img" aria-label="Créature vue de profil"></svg>
+    <div class="tools">
+      <p id="hint">Tire un trait depuis le corps pour ajouter une patte. Déplace les points pour la corriger.</p>
+      <div id="limb" hidden>
+        <label>Écartement <input id="splay" type="range" min="0" max="1.4" step="0.02"></label>
+        <label>Épaisseur <input id="thick" type="range" min="0.03" max="0.1" step="0.002"></label>
+        <label class="tick"><input id="pair" type="checkbox"> des deux côtés</label>
+        <span><button id="copy">Dupliquer</button><button id="remove">Supprimer</button></span>
+      </div>
+      <div class="torso">
+        <label>Corps <input id="girth" type="range" min="0.07" max="0.2" step="0.005"></label>
+        <span>Vertèbres <button id="less" aria-label="Une de moins">−</button><b id="count">1</b><button id="more" aria-label="Une de plus">+</button></span>
+      </div>
+    </div>
+    <nav id="presets" aria-label="Exemples"></nav>
+  </section>
+  <section class="stage" aria-label="Simulation">
+    <canvas id="scene"></canvas>
+    <dl>
+      <div><dt>vitesse</dt><dd><b id="speed">0,00</b> m/s</dd></div>
+      <div><dt>parcouru</dt><dd><b id="distance">0,0</b> m</dd></div>
+      <div><dt>articulations</dt><dd><b id="joints">0</b></dd></div>
+    </dl>
+    <p id="note" role="status"></p>
+    <footer>
+      <button id="pause">Pause</button><button id="restart">Recommencer</button>
+      <span>Clique au sol pour l'envoyer quelque part, sur elle pour la bousculer.</span>
+    </footer>
+  </section>
+</main>
+<script type="module" src="app.ts"></script>
+</body>
+</html>
