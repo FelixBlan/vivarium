@@ -37,6 +37,7 @@ export class Walker {
   readonly dofs: Dof[] = [];
   readonly mass: number;
   readonly size: number;   // hauteur du torse au repos : l'unité de longueur du corps
+  readonly stands: boolean; // ses pattes portent le torse au repos
   readonly pace: number;   // vitesse naturelle, m/s (nombre de Froude)
   readonly globals = new Float32Array(GLOBAL_INPUTS);
   readonly tokens: Float32Array;
@@ -60,6 +61,7 @@ export class Walker {
     this._up = rotate(inv, [0, 1, 0]);
     this.mass = this.parts.reduce((m, p) => m + world.mass[p.body], 0);
     this.size = Math.max(0.2, world.pos[3 * this.root + 1]);
+    this.stands = this.parts.every((p) => p.kind === 'limb' || world.pos[3 * p.body + 1] > p.radius + 0.05);
     this.pace = 0.55 * Math.sqrt(9.81 * this.size);
     this.tokens = new Float32Array(this.dofs.length * JOINT_INPUTS);
     this.last = new Float64Array(this.dofs.length + 1);
@@ -150,6 +152,9 @@ export class Walker {
 
   // 1 : à l'endroit, -1 : sur le dos.
   upright(): number { return rotate(this._quat(this.root), this._up)[1]; }
+
+  // Le ventre touche-t-il par terre ?
+  belly(): boolean { return this.parts.some((p) => p.kind === 'torso' && this.world.contact[p.body] > 0); }
 
   // `course` : direction voulue dans le monde (radians). Remplit globals et tokens.
   sense(course: number): void {

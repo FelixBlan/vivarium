@@ -13,6 +13,7 @@ export class CourseEnv {
   world!: World;
   steps = 0;
   travel = 0;       // distance parcourue dans la direction demandée
+  standing = 0;     // nombre de pas passés debout
   course = 0;
   private rng: Random;
   private next: () => Body;
@@ -29,7 +30,7 @@ export class CourseEnv {
     this.walker = new Walker(this.world, this.next(), { heading });
     this.walker.phase = rng.next();
     this.course = heading + (rng.chance(0.5) ? 0 : rng.range(-1.2, 1.2));
-    this.steps = this.travel = this.down = 0;
+    this.steps = this.travel = this.down = this.standing = 0;
     this.previous = new Float64Array(this.walker.dofs.length);
     this.walker.sense(this.course);
   }
@@ -55,9 +56,14 @@ export class CourseEnv {
     jerk /= this.previous.length;
     let reward = 2.5 * Math.max(-1, Math.min(1.5, along / w.pace)) - 0.3 * Math.min(1.5, Math.abs(aside) / w.pace)
       + 0.3 * Math.cos(this.course - w.heading) + 0.3 * up - 0.2 * load - 0.08 * jerk;
+    // Avancer sur le ventre n'est pas marcher.
+    if (w.stands) reward += 0.6 * Math.min(1, world.pos[3 * w.root + 1] / w.size) - (w.belly() ? 1 : 0);
     this.travel += along / 30;
+    if (!w.stands || !w.belly() && world.pos[3 * w.root + 1] > 0.5 * w.size) this.standing++;
     this.steps++;
-    this.down = up < 0.1 ? this.down + 1 : 0;
+    // Retournée, ou effondrée sur le ventre : l'essai s'arrête, elle repartira debout.
+    const fallen = up < 0.1 || (w.stands && (w.belly() || world.pos[3 * w.root + 1] < 0.4 * w.size));
+    this.down = fallen ? this.down + 1 : 0;
     const broken = !Number.isFinite(along) || world.overspeed > 400;
     const done = broken || this.down > 10;
     if (done) reward = -5;
