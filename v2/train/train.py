@@ -53,6 +53,8 @@ def worker(rank, args, rendezvous):
         brain.load_state_dict(saved["brain"])
         optimizer.load_state_dict(saved["optimizer"])
         steps, lr, it = saved["steps"], saved["lr"], saved["it"]
+    # Moyenne glissante des poids : plus stable que le dernier cerveau, c'est elle qu'on exporte.
+    smooth = {k: v.clone() for k, v in (saved.get("smooth") if path.exists() and "smooth" in saved else brain.state_dict()).items()}
     seed = 1000 + rank + 97 * it
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
@@ -151,6 +153,8 @@ def worker(rank, args, rendezvous):
         clock[2] += time.time() - t1
         steps += T * E * args.workers
         it += 1
+        for k, v in brain.state_dict().items():
+            smooth[k].lerp_(v, 0.01)
 
         stop = torch.tensor([float(time.time() - start > 60 * args.minutes)])
         dist.broadcast(stop, 0)
@@ -164,7 +168,7 @@ def worker(rank, args, rendezvous):
                 with open(out, "a", encoding="utf-8") as f:
                     f.write(json.dumps(row) + "\n")
                 print(row, flush=True)
-                torch.save({"brain": brain.state_dict(), "optimizer": optimizer.state_dict(), "steps": steps, "lr": lr, "it": it,
+                torch.save({"brain": brain.state_dict(), "smooth": smooth, "optimizer": optimizer.state_dict(), "steps": steps, "lr": lr, "it": it,
                             "config": brain.config}, str(path) + ".tmp")
                 os.replace(str(path) + ".tmp", path)
             clock = [0.0] * 4
@@ -180,7 +184,7 @@ if __name__ == "__main__":
     p.add_argument("--minutes", type=float, default=60)
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--envs", type=int, default=64)
-    p.add_argument("--horizon", type=int, default=32)
+    p.add_argument("--horizon", type=int, default=64)
     p.add_argument("--epochs", type=int, default=2)
     p.add_argument("--batches", type=int, default=8)
     p.add_argument("--dim", type=int, default=64)
@@ -189,7 +193,7 @@ if __name__ == "__main__":
     p.add_argument("--max-lr", type=float, default=1e-3)
     p.add_argument("--gamma", type=float, default=0.98)
     p.add_argument("--lam", type=float, default=0.95)
-    p.add_argument("--entropy", type=float, default=0.001)
+    p.add_argument("--entropy", type=float, default=0.0)
     p.add_argument("--wild", type=float, default=0.25)
     args = p.parse_args()
     RUNS.mkdir(exist_ok=True)
