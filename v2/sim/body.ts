@@ -48,7 +48,7 @@ function leg(rng: Random, height: number, count: number, bend: number, splay: nu
 function legged(rng: Random): Body {
   const spine: Segment[] = [], n = rng.pick([1, 1, 2, 2, 3]), rad = rng.range(0.08, 0.18);
   for (let i = 0; i < n; i++) spine.push({ len: rng.range(0.25, 0.7) / Math.sqrt(n) + 0.05, rad: rad * rng.range(0.8, 1.2) });
-  const pairs = rng.pick([1, 2, 2, 2, 2, 2, 3, 3, 3, 4]);
+  const pairs = rng.pick([1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 4]);
   const total = spine.reduce((s, x) => s + x.len, 0);
   const height = rng.range(0.22, 0.8), links = rng.pick([1, 2, 2, 2, 3]);
   const bend = rng.range(0, 0.8), splay = rng.range(0, 0.7), thick = rng.range(0.04, 0.075), limbs: Limb[] = [];
