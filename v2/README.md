@@ -22,7 +22,18 @@ Puis ouvrir http://localhost:4321/ (si le port est pris, l'adresse réelle s'aff
 
 ## Résultats
 
-<!-- RESULTATS -->
+Le cerveau fourni a été entraîné sur 85 millions de pas de simulation, sur un PC portable, sans carte graphique. Mesures sur des corps qu'il n'a jamais vus :
+
+| Lot | Vitesse | Essais avec chute | Corps qui avancent |
+| --- | --- | --- | --- |
+| Test final (36 corps, 12 essais chacun) | 1,53 m/s | 4 % | 35 / 36 |
+| Les mêmes, avec des commandes nulles | 0,00 m/s | 61 % | 0 / 36 |
+| Corps neufs (100, 4 essais) | 1,90 m/s | 21 % | 99 / 100 |
+| Validation (16, 12 essais) | 1,13 m/s | 34 % | 12 / 16 |
+
+Le lot de test a été mesuré une seule fois, à la fin, et n'a servi à aucun réglage. Celui de validation a servi à comparer les versions du cerveau.
+
+Le point faible, ce sont les corps à deux pattes : l'autruche des exemples tombe à chaque fois.
 
 ## Comment ça marche
 
