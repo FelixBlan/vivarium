@@ -18,7 +18,7 @@ node v2/serve.ts
 
 Then open http://localhost:4321/. If the port is already taken, look at the address in the terminal.
 
-Drag from the body to add a leg, a neck or a tail, and move the dots to fix it. On the 3D side, click on the ground to send the creature somewhere, or click on the creature to give it a push. The body is saved in the URL, so you can send your monster to someone just by copying the link. The page itself is in French for now.
+Click on the body to add a pair of legs, or drag from it to draw your own leg, neck or tail. Move the dots to fix it. On the 3D side, click on the ground to send the creature somewhere, or click on the creature to give it a push. The body is saved in the URL, so you can send your monster to someone just by copying the link. The page itself is in French for now.
 
 ## Does it work?
 

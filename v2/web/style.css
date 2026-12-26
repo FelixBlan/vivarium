@@ -35,6 +35,8 @@ label { white-space: nowrap; color: var(--ink-2); }
 .knob.end { cursor: ew-resize; }
 .knob.fixed { fill: var(--ink); pointer-events: none; }
 .stroke { fill: none; stroke: var(--signal); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+#tip { margin: 0; padding: 6px 12px; border: 1px solid var(--signal); }
+#tip:empty { display: none; }
 #sheet text { font: italic 13px var(--serif); fill: var(--ink-2); }
 .tools p { margin: 0; color: var(--ink-2); }
 .tools { min-height: 104px; display: flex; flex-direction: column; gap: 10px; }

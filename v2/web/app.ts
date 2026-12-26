@@ -33,7 +33,7 @@ function checked(raw: any): Body | null {
 }
 
 const linked = fromLink(), first = linked ?? PRESETS[0];
-const sheet = new Sheet($<SVGSVGElement>('sheet'), first), note = $('note');
+const sheet = new Sheet($<SVGSVGElement>('sheet'), first), note = $('note'), tip = $('tip');
 let timer = 0;
 const hush = () => { if (timer) { clearTimeout(timer); timer = 0; note.textContent = ''; } };
 const say = (text: string) => { hush(); note.textContent = text; timer = window.setTimeout(hush, 5000); };
@@ -68,9 +68,13 @@ function refresh(): void {
 }
 
 sheet.onSelect = refresh;
-sheet.onRefuse = say;
+// Ce qui concerne le dessin s'affiche sous la planche.
+let tipTimer = 0;
+const advise = (text: string) => { clearTimeout(tipTimer); tip.textContent = text; tipTimer = window.setTimeout(() => { tip.textContent = ''; }, 8000); };
+sheet.onRefuse = advise;
 sheet.onChange = (body) => {
   hush();
+  tip.textContent = '';
   refresh();
   writeLink(body);
   stage.reset(structuredClone(body));
@@ -83,7 +87,7 @@ for (const p of PRESETS) {
   $('presets').append(b);
 }
 $('random').onclick = () => sheet.load(randomBody(new Random(Math.floor(Math.random() * 1e9)), 0.15));
-$('blank').onclick = () => { sheet.load({ spine: [{ len: 0.6, rad: 0.12 }], limbs: [] }); say('Tire un trait depuis le corps pour lui faire une patte.'); };
+$('blank').onclick = () => { sheet.load({ spine: [{ len: 0.6, rad: 0.12 }], limbs: [] }); advise('Clique ici, sur le corps bleu du dessin : chaque clic ajoute une paire de pattes.'); };
 $('undo').onclick = () => sheet.undo();
 
 // Un curseur ne crée qu'une étape d'annulation par geste.

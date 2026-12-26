@@ -20,6 +20,7 @@ export class Sheet {
   onRefuse: (why: string) => void = () => {};
   private svg: SVGSVGElement;
   private stroke: Point[] | null = null;
+  private idle = false; // rien n'était choisi au début du geste
   private dragged: Handle | null = null;
   private past: string[] = [];
   private before = '';
@@ -57,7 +58,7 @@ export class Sheet {
     if (this.busy) return false;
     const next = structuredClone(this.body);
     change(next);
-    if (next.limbs.length && !fits(next)) { this.onRefuse(`Cela ferait ${countDofs(next)} articulations, et le cerveau en accepte ${MAX_DOFS} au plus.`); return false; }
+    if (next.limbs.length && !fits(next)) { this.onRefuse(`Cela ferait ${countDofs(next)} articulations, et le cerveau en accepte ${MAX_DOFS} au plus. Supprime un membre ou une vertèbre.`); return false; }
     if (remember) this._remember();
     next.name = undefined;
     this.body = next;
@@ -135,6 +136,7 @@ export class Sheet {
     this.svg.setPointerCapture(e.pointerId);
     this.pointer = e.pointerId;
     this.before = JSON.stringify(this.body);
+    this.idle = this.selected < 0;
     const near = (x: number, y: number, r = 11) => { const s = this._screen(x, y); return Math.hypot(s[0] - p[0], s[1] - p[1]) < r; };
     // Les poignées du membre choisi passent avant les autres.
     const order = this.body.limbs.map((_, i) => i).sort((a, b) => Number(b === this.selected) - Number(a === this.selected));
@@ -151,7 +153,9 @@ export class Sheet {
       const pts = this._points(this.body.limbs[i]);
       for (let k = 1; k < pts.length; k++) if (toSegment(m, pts[k - 1], pts[k]) < this.body.limbs[i].links[k - 1].rad + 0.02) { this._choose(i); return; }
     }
+    // A coté du corps : le trait y sera raccroché s'il passe assez près.
     this._choose(-1);
+    this.stroke = [p];
   }
 
   private _choose(i: number): void { this.selected = i; this.draw(); this.onSelect(); }
@@ -196,12 +200,21 @@ export class Sheet {
     this.stroke = this.dragged = this.unsure = null;
     if (changed) { this._remember(this.before); this._changed(); return; }
     if (!s) { this.draw(); return; }
+    const thick = Math.max(...this.body.spine.map((x) => x.rad)), away = (q: Point) => toSegment(this._meters(q), [0, 0], [-this.length, 0]);
+    const still = s.every((q) => Math.hypot(q[0] - s[0][0], q[1] - s[0][1]) <= 6);
+    if (still) {
+      // Un simple clic sur le corps ajoute une patte toute faite, ou désélectionne.
+      if (this.idle && away(s[0]) < thick + 0.04) this._leg(this._meters(s[0])[0]); else this._choose(-1);
+      return;
+    }
+    // Le trait peut être tiré dans les deux sens : le bout le plus proche du corps est l'attache.
+    if (away(s[0]) > thick + 0.04 && away(s[s.length - 1]) < away(s[0])) s.reverse();
+    if (away(s[0]) > thick + 0.2) { this._choose(-1); this.onRefuse('Trait trop loin du corps : commence-le sur le corps bleu.'); return; }
     const end = this._meters(s[s.length - 1]), start = this._meters(s[0]);
-    const inside = toSegment(end, [0, 0], [-this.length, 0]) < Math.max(...this.body.spine.map((x) => x.rad));
+    const inside = away(s[s.length - 1]) < thick;
     if (inside || Math.hypot(end[0] - start[0], end[1] - start[1]) < 0.13) {
       this._choose(-1);
-      // Un simple clic ne fait que désélectionner.
-      if (s.some((q) => Math.hypot(q[0] - s[0][0], q[1] - s[0][1]) > 6)) this.onRefuse('Trait trop court : termine-le plus loin du corps.');
+      this.onRefuse('Trait trop court : termine-le plus loin du corps.');
       return;
     }
     // Départ à un bout et trait qui ne descend pas : un cou ou une queue, sur l'axe du corps.
@@ -212,6 +225,14 @@ export class Sheet {
     const links = pts.slice(1).map((q, i): Link => ({ rad: Math.max(0.035, 0.055 - 0.007 * i), splay: axial ? 0 : i ? 0.05 : 0.2, ...toLink(pts[i], q) }));
     if (this.edit((b) => { b.limbs.push({ ...place, azimuth: 1.1, mirror: !axial, links }); })) this._choose(this.body.limbs.length - 1);
     else this.draw();
+  }
+
+  // Patte à deux segments, aussi haute que les autres pour que tout les pieds touchent le sol.
+  private _leg(x: number): void {
+    const lows = this.body.limbs.filter((l) => l.mirror).map((l) => Math.min(...this._points(l).map((p) => p[1])));
+    const height = clamp(-Math.min(...lows, lows.length ? 0 : -0.5), 0.25, 1.2), bend = 0.35, len = height / 2 / Math.cos(bend);
+    const links: Link[] = [{ len, rad: 0.055, pitch: bend, splay: 0.15 }, { len, rad: 0.045, pitch: -bend, splay: 0 }];
+    if (this.edit((b) => { b.limbs.push({ ...this._place(x), azimuth: 1.1, mirror: true, links }); })) this._choose(-1);
   }
 
   // --- dessin
