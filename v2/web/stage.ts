@@ -55,6 +55,7 @@ export class Stage {
     place(c[0], c[2]);
     const m = this.walker.com();
     place(2 * c[0] - m[0], 2 * c[2] - m[2]);
+    this.walker.phase = Math.random(); // comme à l'entrainement, sinon elle trébuche toujours au même moment
     this.speed = this.time = this.distance = this.lying = this.tick = 0;
     this.trail = [];
     if (home) this.target = null;

@@ -1,6 +1,6 @@
 {
   "name": "vivarium",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Des créatures virtuelles évoluent, apprennent à courir et se battent au sumo, dans un moteur physique 3D écrit de zéro.",
   "type": "module",
   "license": "MIT",
