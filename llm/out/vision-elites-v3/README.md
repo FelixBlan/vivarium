@@ -3,6 +3,8 @@
 Axes : **toujours au sol ↔ souvent en l'air (galop, bonds)** (horizontal), **trapu et bas ↔ élancé et haut** (vertical, bas → haut)
 Modèle `gemini-3.5-flash` · 62 créatures notées · 8 cases remplies
 
+![élites](mosaic.png)
+
 | case | vitesse (m/s) | nom donné par le modèle | description du modèle |
 |---|---|---|---|
 | (1, 0) | 2.39 | Basculeur | Rampe en basculant le corps d'avant en arrière. |

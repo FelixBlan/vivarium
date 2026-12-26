@@ -3,6 +3,8 @@
 Axes : **rampe au sol ↔ galope en bondissant** (horizontal), **trapu et bas ↔ élancé et haut** (vertical, bas → haut)
 Modèle `gemini-3.5-flash` · 40 créatures notées · 7 cases remplies
 
+![élites](mosaic.png)
+
 | case | vitesse (m/s) | description du modèle |
 |---|---|---|
 | (3, 2) | 4.29 | Bipulsion ondulante de créature allongée à pattes multiples |

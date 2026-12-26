@@ -165,7 +165,7 @@ scores et seuils). Les quatre créatures dessinées par Gemini sont dans `llm/ou
 
 MAP-Elites et modèle de vision (`gemini-3.5-flash`). Trois essais, données dans
 `llm/out/vision-elites/`, `-v2/` et `-v3/` (`archive.json` : réglages, notes, mesures, descriptions,
-contrôles).
+contrôles ; `mosaic.png` : la grille).
 
 | | Essai 1 | Essai 2 | Essai 3 |
 |---|---|---|---|

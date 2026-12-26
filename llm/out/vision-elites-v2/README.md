@@ -3,6 +3,8 @@
 Axes : **rampe au sol ↔ galope en bondissant** (horizontal), **trapu et bas ↔ élancé et haut** (vertical, bas → haut)
 Modèle `gemini-3.5-flash` · 58 créatures notées · 7 cases remplies
 
+![élites](mosaic.png)
+
 | case | vitesse (m/s) | description du modèle |
 |---|---|---|
 | (1, 1) | 2.32 | Béquillage ondulant et bas avec appui sur pattes courtes. |
