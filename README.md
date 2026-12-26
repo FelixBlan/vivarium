@@ -8,7 +8,9 @@ There is one brain for every body. It's a small neural net (about 70k parameters
 
 The physics engine is home-made too, so there are no runtime dependencies.
 
-## Try it
+You can play with it here: https://felixblan.github.io/vivarium/
+
+## Run it yourself
 
 You need Node 22.18 or newer, that's all.
 
